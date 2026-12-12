@@ -159,15 +159,22 @@ final class MemoryFlowTests: XCTestCase {
         require(item("choose-location"), "export action")
         record("10-export")
         press(item("choose-location"))
-        require(app.buttons["Save"], "system save picker")
         #if os(macOS)
-        app.typeKey(.escape, modifierFlags: [])
+        let panel = app.sheets["save-panel"]
+        require(panel.buttons["OKButton"], "system export panel")
+        checkText("saveAsNameTextField", "Memory")
+        press(panel.buttons["CancelButton"])
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 10))
         #else
+        // Files calls the action Move or Save depending on the OS and destination.
+        let filename = app.textFields.matching(NSPredicate(format: "value BEGINSWITH %@", "Memory")).firstMatch
+        require(filename, "file picker with the expected name")
         press(app.buttons["Cancel"])
+        XCTAssertTrue(filename.waitForNonExistence(timeout: 10))
         #endif
-        require(item("close-export"), "export review after cancelling the picker")
-        press(item("close-export"))
-        XCTAssertTrue(item("close-export").waitForNonExistence(timeout: 10))
+        let closeExport = app.buttons.matching(identifier: "close-export").firstMatch
+        press(closeExport)
+        XCTAssertTrue(closeExport.waitForNonExistence(timeout: 10))
         let search = app.searchFields.firstMatch
         let rows = app.descendants(matching: .any).matching(identifier: "memory-row")
         press(search)

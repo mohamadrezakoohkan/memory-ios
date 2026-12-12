@@ -43,7 +43,11 @@ struct ExportView: View {
                                 .accessibilityIdentifier("export-links")
                         }
                         Divider()
-                        LabeledContent("Format", value: "JSON")
+                        HStack {
+                            Text("Format")
+                            Spacer()
+                            Text("JSON")
+                        }
                     }
                     .padding()
                     .background(.teal.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
