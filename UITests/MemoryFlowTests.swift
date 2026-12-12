@@ -41,9 +41,14 @@ final class MemoryFlowTests: XCTestCase {
         func checkText(_ id: String, _ expected: String) {
             let field = item(id)
             require(field, id)
-            let matches = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", expected, expected)
-            let expectation = XCTNSPredicateExpectation(predicate: matches, object: field)
-            if XCTWaiter.wait(for: [expectation], timeout: 8) != .completed {
+            // Query the same first match before waiting and again after a slow snapshot.
+            func matches() -> Bool {
+                field.label.contains(expected) || (field.value as? String ?? "").contains(expected)
+            }
+            if matches() { return }
+            let predicate = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", expected, expected)
+            let expectation = XCTNSPredicateExpectation(predicate: predicate, object: field)
+            if XCTWaiter.wait(for: [expectation], timeout: 20) != .completed && !matches() {
                 print(app.debugDescription)
                 XCTFail("Expected \(expected) in \(id), got \(content(field))")
             }
