@@ -25,7 +25,32 @@ let project = Project(
                 ]
             ]),
             sources: ["App/**/*.swift"],
-            dependencies: [.package(product: "MemoryKit")]
+            entitlements: .dictionary(["com.apple.security.application-groups": ["group.com.mohamadrezakoohkan.memory"]]),
+            dependencies: [.package(product: "MemoryKit"), .target(name: "MemoryShare")]
+        ),
+        .target(
+            name: "MemoryShare",
+            destinations: [.iPhone, .iPad],
+            product: .appExtension,
+            bundleId: "com.mohamadrezakoohkan.memory.share",
+            deploymentTargets: .iOS("17.0"),
+            infoPlist: .extendingDefault(with: [
+                "CFBundleDisplayName": "Save to Memory",
+                "NSExtension": [
+                    "NSExtensionPointIdentifier": "com.apple.share-services",
+                    "NSExtensionPrincipalClass": "$(PRODUCT_MODULE_NAME).ShareViewController",
+                    "NSExtensionAttributes": [
+                        "NSExtensionActivationRule": [
+                            "NSExtensionActivationSupportsText": true,
+                            "NSExtensionActivationSupportsWebURLWithMaxCount": 1
+                        ]
+                    ]
+                ]
+            ]),
+            sources: ["Share/**/*.swift", "Packages/MemoryKit/Sources/MemoryCore/ShareInbox.swift"],
+            entitlements: .dictionary([
+                "com.apple.security.application-groups": ["group.com.mohamadrezakoohkan.memory"]
+            ])
         ),
         .target(
             name: "MemoryMac",
@@ -36,11 +61,37 @@ let project = Project(
             infoPlist: .extendingDefault(with: ["CFBundleDisplayName": "Memory", "NSMicrophoneUsageDescription": "Record a voice note for this memory."]),
             sources: ["App/**/*.swift"],
             entitlements: .dictionary([
+                "com.apple.security.application-groups": ["group.com.mohamadrezakoohkan.memory"],
                 "com.apple.security.app-sandbox": true,
                 "com.apple.security.device.audio-input": true,
                 "com.apple.security.files.user-selected.read-write": true
             ]),
-            dependencies: [.package(product: "MemoryKit")]
+            dependencies: [.package(product: "MemoryKit"), .target(name: "MemoryMacShare")]
+        ),
+        .target(
+            name: "MemoryMacShare",
+            destinations: [.mac],
+            product: .appExtension,
+            bundleId: "com.mohamadrezakoohkan.memory.mac.share",
+            deploymentTargets: .macOS("14.0"),
+            infoPlist: .extendingDefault(with: [
+                "CFBundleDisplayName": "Save to Memory",
+                "NSExtension": [
+                    "NSExtensionPointIdentifier": "com.apple.share-services",
+                    "NSExtensionPrincipalClass": "$(PRODUCT_MODULE_NAME).ShareViewController",
+                    "NSExtensionAttributes": [
+                        "NSExtensionActivationRule": [
+                            "NSExtensionActivationSupportsText": true,
+                            "NSExtensionActivationSupportsWebURLWithMaxCount": 1
+                        ]
+                    ]
+                ]
+            ]),
+            sources: ["Share/**/*.swift", "Packages/MemoryKit/Sources/MemoryCore/ShareInbox.swift"],
+            entitlements: .dictionary([
+                "com.apple.security.app-sandbox": true,
+                "com.apple.security.application-groups": ["group.com.mohamadrezakoohkan.memory"]
+            ])
         ),
         .target(
             name: "MemoryUITests",

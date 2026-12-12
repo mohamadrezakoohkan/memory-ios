@@ -4,6 +4,7 @@ import SwiftUI
 struct LibraryView: View {
     let journal: Journal
     @Environment(\.calendar) private var calendar
+    @State private var exploring = false
     @State private var browsingDates = false
     @State private var selectedDay: Date?
     #if os(iOS)
@@ -92,7 +93,7 @@ struct LibraryView: View {
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                if !journal.notebook.entries.isEmpty { timelineBar }
+                timelineBar
             }
             .navigationTitle("Memories")
             #if os(iOS)
@@ -135,6 +136,9 @@ struct LibraryView: View {
         #if os(iOS)
         .navigationSplitViewStyle(.balanced)
         #endif
+        .sheet(isPresented: $exploring) {
+            ExploreView(journal: journal, open: open)
+        }
         .sheet(isPresented: $browsingDates) {
             TimelineView(notebook: journal.notebook, selectedDay: selectedDay) { day in
                 selectedDay = day
@@ -166,10 +170,15 @@ struct LibraryView: View {
                 .frame(minHeight: 44)
             }
             .accessibilityIdentifier("timeline-button")
+            .disabled(journal.notebook.entries.isEmpty)
             Spacer()
             if selectedDay != nil {
                 Button("All dates") { selectedDay = nil }
                     .accessibilityIdentifier("clear-day")
+            } else {
+                Button("Explore", systemImage: "square.grid.2x2") { exploring = true }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("explore-library")
             }
         }
         .buttonStyle(.borderless)

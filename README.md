@@ -10,6 +10,12 @@ Memory helps people remember their past, understand their thinking and imagine t
 
 When composing a memory, choose **Photo**, **File** or **Record**. Stop recording before saving. Save a caption or leave it blank to use the filename. Open the attachment from the original with Quick Look. Search also matches filenames. One file up to 10 MB per memory is supported. Attachments are copied into the local SQLite database. The current app loads the full collection into memory, so keep collections small.
 
+## Share from another app
+
+Choose **Save to Memory** in the system share sheet for a web link or plain text up to 1 MB. Confirm the preview, then open **Explore → Inbox** in Memory to save or discard the item. The original sharing time is preserved. Pending items stay in a private local app group and are excluded from exports.
+
+For signed builds, enable the same App Group (group.com.mohamadrezakoohkan.memory) on each host and its Share extension with the same development team. Enable the extension in system sharing settings if hidden.
+
 ## Run the app
 
 Use a Mac with Xcode 16.3 or later, a matching simulator runtime and [mise](https://mise.jdx.dev/). Review the task definitions in [mise.toml](mise.toml) before trusting the checkout.
