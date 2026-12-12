@@ -40,13 +40,47 @@ struct JournalTests {
         #expect(link.other(than: courtyard) == bridge)
         #expect(reader.notebook.links(for: bridge).first?.other(than: bridge) == courtyard)
         #expect(reader.notebook.candidates(for: bridge).isEmpty)
-        #expect(reader.notebook.search(" READING Group ") == [saved])
-        #expect(reader.notebook.search("benches").isEmpty)
+        #expect(reader.notebook.search(" READING Group ").map(\.entry) == [saved])
+        let matches = reader.notebook.search(" BENCHES ")
+        #expect(matches.map(\.id) == [courtyard, bridge])
+        #expect(matches.allSatisfy { $0.reflectionExcerpt == link.reflection })
         try await reader.unlink(link.id)
         let final = try await reopen()
         #expect(final.notebook.links.isEmpty)
+        #expect(final.notebook.search("benches").isEmpty)
         #expect(final.notebook.entries == originals)
         #expect(final.notebook.candidates(for: bridge).map(\.id) == [courtyard])
+    }
+
+    @Test func searchPrioritizesOriginalsAndExplainsEachOtherMatchOnce() async throws {
+        defer { cleanUp() }
+        let journal = try await reopen()
+        let direct = try await journal.capture("Benches in the park")
+        let bridge = try await journal.capture("Bridge")
+        let plaza = try await journal.capture("Plaza")
+        _ = try await journal.capture("Unrelated")
+        try await journal.connect(direct, to: bridge, reflection: "More benches")
+        try await journal.connect(bridge, to: plaza, reflection: "New benches")
+        let results = journal.notebook.search("benches")
+        #expect(results.map(\.id) == [direct, plaza, bridge])
+        #expect(results.map(\.reflectionExcerpt) == [nil, "New benches", "New benches"])
+        #expect(results.map(\.connectionCount) == [1, 1, 2])
+        #expect(journal.notebook.search("  ").allSatisfy { $0.reflectionExcerpt == nil })
+    }
+
+    @Test func longReflectionShowsMatchingPassageWithoutChangingItsSource() async throws {
+        defer { cleanUp() }
+        let journal = try await reopen()
+        let a = try await journal.capture("A")
+        let b = try await journal.capture("B")
+        let padding = String(repeating: "🌱", count: 60)
+        let reflection = padding + "\nمن ۱۰۰٪ آماده‌ام\n" + padding
+        try await journal.connect(a, to: b, reflection: reflection)
+        let result = try #require(journal.notebook.search("۱۰۰٪").first)
+        let excerpt = try #require(result.reflectionExcerpt)
+        #expect(excerpt.hasPrefix("…") && excerpt.hasSuffix("…"))
+        #expect(excerpt.contains("من ۱۰۰٪ آماده‌ام"))
+        #expect(journal.notebook.links.first?.reflection == reflection)
     }
 
     @Test func invalidInputDoesNotChangeTheSnapshot() async throws {

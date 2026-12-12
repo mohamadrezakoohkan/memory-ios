@@ -56,9 +56,9 @@ struct LibraryView: View {
         let results = journal.notebook.search(query)
         return NavigationSplitView(columnVisibility: $visibility, preferredCompactColumn: $column) {
             List(selection: $selection) {
-                ForEach(results) { entry in
-                    NavigationLink(value: entry.id) {
-                        EntryRow(entry: entry, count: journal.notebook.links(for: entry.id).count)
+                ForEach(results) { result in
+                    NavigationLink(value: result.id) {
+                        EntryRow(result: result)
                     }
                     .accessibilityIdentifier("memory-row")
                 }
@@ -77,7 +77,7 @@ struct LibraryView: View {
             .navigationTitle("Memories")
             #if os(iOS)
             .searchable(text: $query, isPresented: $searching,
-                        placement: .navigationBarDrawer(displayMode: .always), prompt: "Search memories")
+                        placement: .navigationBarDrawer(displayMode: .always), prompt: "Memories and reflections")
             .onChange(of: selection) { _, selected in
                 if selected != nil { searching = false }
             }
@@ -85,7 +85,7 @@ struct LibraryView: View {
                 ToolbarItem(placement: .primaryAction) { composeButton }
             }
             #else
-            .searchable(text: $query, placement: .sidebar, prompt: "Search memories")
+            .searchable(text: $query, placement: .sidebar, prompt: "Memories and reflections")
             .safeAreaInset(edge: .bottom) {
                 HStack { composeButton; Spacer() }
                     .padding(12)
@@ -135,18 +135,31 @@ struct LibraryView: View {
 }
 
 private struct EntryRow: View {
-    let entry: Entry
-    let count: Int
+    let result: Notebook.SearchResult
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(verbatim: entry.text)
+            Text(verbatim: result.entry.text)
                 .font(.system(.body, design: .serif))
                 .lineLimit(2)
+            if let excerpt = result.reflectionExcerpt {
+                VStack(alignment: .leading, spacing: 3) {
+                    Label("Reflection", systemImage: "quote.bubble")
+                        .font(.caption.bold())
+                        .foregroundStyle(.secondary)
+                    Text(verbatim: excerpt)
+                        .font(.subheadline)
+                        .lineLimit(3)
+                }
+                .padding(.leading, 9)
+                .overlay(alignment: .leading) {
+                    Capsule().fill(.teal.opacity(0.65)).frame(width: 2)
+                }
+            }
             HStack {
-                Text(entry.capturedAt, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+                Text(result.entry.capturedAt, format: .dateTime.month(.abbreviated).day().year().hour().minute())
                 Spacer()
-                if count > 0 { Label("\(count)", systemImage: "link") }
+                if result.connectionCount > 0 { Label("\(result.connectionCount)", systemImage: "link") }
             }
             .font(.caption)
             .foregroundStyle(.secondary)
