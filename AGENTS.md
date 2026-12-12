@@ -18,3 +18,7 @@ Read the [first milestone](README.md#first-milestone) before changing behavior. 
 5. For failures, repeat the smallest failing check after correction. Report exact commands, results, destinations, sample screenshots for visible changes and outstanding checks. A build alone provides no UI evidence.
 
 Use `mise tasks` to discover available commands. Never distribute a build during routine verification.
+
+## Pull requests
+
+Use the [pull request template](.github/pull_request_template.md) for the description, including when opening a PR from the CLI. For visible changes, embed a reviewed screenshot from the current UI run for each affected platform. Use fictional data only. Link the full CI run separately and identify the tested commit. Refresh the images when the UI changes.
