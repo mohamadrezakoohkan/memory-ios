@@ -114,6 +114,7 @@ public enum JournalAction: Sendable {
     case capture(Entry)
     case connect(Connection)
     case unlink(UUID)
+    case deleteEntry(UUID)
 }
 
 public protocol JournalStore: Sendable {

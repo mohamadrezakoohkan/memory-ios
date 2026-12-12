@@ -39,6 +39,12 @@ struct LibraryView: View {
             }
         }
         .task { await load() }
+        .onChange(of: journal.notebook.entries) { _, entries in
+            // A different window may have deleted the selected original.
+            guard let id = selection, !entries.contains(where: { $0.id == id }) else { return }
+            selection = nil
+            column = .sidebar
+        }
     }
 
     private func load() async {
