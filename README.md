@@ -26,6 +26,10 @@ Each installation publishes its own **unencrypted** full snapshot with attachmen
 
 Open **Explore → Search by meaning**. Try “travel” to recover a note about a journey. Exact phrases rank first. Other matches show whether shared wording, related terms or the English sentence embedding model supplied by the OS led to the result. If the model is unavailable the app uses word overlap and a small English vocabulary. It never requests model downloads. Open a row to check the original and its reflections. The regular library search stays literal.
 
+## Review possible connections
+
+In **Explore → Suggested connections**, compare two originals side by side in time. Open either source, dismiss the pair on this installation, or save a bidirectional link. The app compares the latest 100 entries with the same local words, concepts and optional embedding model used for search. A suggestion can be wrong, especially where wording is similar and opinions differ. Only your explicit choice creates a connection. No generated text is saved as a reflection.
+
 ## Run the app
 
 Use a Mac with Xcode 16.3 or later, a matching simulator runtime and [mise](https://mise.jdx.dev/). Review the task definitions in [mise.toml](mise.toml) before trusting the checkout.
