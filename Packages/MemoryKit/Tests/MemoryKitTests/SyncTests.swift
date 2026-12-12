@@ -9,7 +9,9 @@ struct SyncTests {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let a = Journal(store: SQLiteJournal(file: root.appending(path: "a.sqlite")))
-        let b = Journal(store: SQLiteJournal(file: root.appending(path: "b.sqlite")))
+        // This representable reference-date value loses a bit if converted to Unix time.
+        let b = Journal(store: SQLiteJournal(file: root.appending(path: "b.sqlite")),
+                        now: { Date(timeIntervalSinceReferenceDate: Double(800_000_000).nextUp) })
         let first = UUID(), second = UUID()
         let x = try await a.capture("Bridge", attachment: Attachment(name: "plan.txt", bytes: Data([65])))
         let y = try await b.capture("Park")

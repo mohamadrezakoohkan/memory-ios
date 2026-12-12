@@ -41,6 +41,10 @@ public struct NotebookImport: Sendable, Identifiable {
     }
 
     public init(data: Data, current: Notebook) throws {
+        try self.init(data: data, current: current, referenceDates: false)
+    }
+
+    init(data: Data, current: Notebook, referenceDates: Bool) throws {
         let decoder = JSONDecoder()
         guard let header = try? decoder.decode(Header.self, from: data) else {
             throw ImportError.invalidArchive
@@ -64,12 +68,12 @@ public struct NotebookImport: Sendable, Identifiable {
 
         for row in archive.entries {
             guard ids.insert(row.id).inserted, header.formatVersion == 2 || row.attachment == nil,
-                  let entry = try? Entry(id: row.id, text: row.text, capturedAt: Self.date(row.capturedAt), attachment: row.attachment)
+                  let entry = try? Entry(id: row.id, text: row.text, capturedAt: Self.date(row.capturedAt, referenceDates), attachment: row.attachment)
             else { throw ImportError.invalidArchive }
             if let saved = originals[row.id] {
                 // Compare at the export's Unix precision, without normalizing Unicode.
                 guard saved.attachment == row.attachment, saved.text.utf8.elementsEqual(row.text.utf8),
-                      saved.capturedAt.timeIntervalSince1970 == row.capturedAt
+                      (referenceDates ? saved.capturedAt.timeIntervalSinceReferenceDate : saved.capturedAt.timeIntervalSince1970) == row.capturedAt
                 else { throw ImportError.conflict }
             } else {
                 additions.append(entry)
@@ -79,12 +83,12 @@ public struct NotebookImport: Sendable, Identifiable {
             guard linkIDs.insert(row.id).inserted,
                   ids.contains(row.first), ids.contains(row.second),
                   let link = try? Connection(id: row.id, from: row.first, to: row.second,
-                                             reflection: row.reflection, createdAt: Self.date(row.createdAt)),
+                                             reflection: row.reflection, createdAt: Self.date(row.createdAt, referenceDates)),
                   pairs.insert(Pair(link)).inserted
             else { throw ImportError.invalidArchive }
             if let saved = existing[row.id] {
                 guard Pair(saved) == Pair(link), saved.reflection.utf8.elementsEqual(row.reflection.utf8),
-                      saved.createdAt.timeIntervalSince1970 == row.createdAt
+                      (referenceDates ? saved.createdAt.timeIntervalSinceReferenceDate : saved.createdAt.timeIntervalSince1970) == row.createdAt
                 else { throw ImportError.conflict }
             } else {
                 guard !occupied.contains(Pair(link)) else { throw ImportError.conflict }
@@ -101,8 +105,8 @@ public struct NotebookImport: Sendable, Identifiable {
         guard baseline == notebook else { throw ImportError.stalePreview }
     }
 
-    private static func date(_ seconds: Double) throws -> Date {
-        let date = Date(timeIntervalSince1970: seconds)
+    private static func date(_ seconds: Double, _ referenceDates: Bool) throws -> Date {
+        let date = referenceDates ? Date(timeIntervalSinceReferenceDate: seconds) : Date(timeIntervalSince1970: seconds)
         guard date >= .distantPast, date <= .distantFuture else { throw ImportError.invalidArchive }
         return date
     }

@@ -21,7 +21,7 @@ struct SyncView: View {
                     LabeledContent("Folder", value: folder.lastPathComponent)
                     LabeledContent("Add here", value: "\(plan.additions.entries.count) memories · \(plan.additions.links.count) links")
                     LabeledContent("Remove here", value: "\(plan.removedEntries.count) memories · \(plan.removedLinks.count) links")
-                    Text("Publish \(plan.total) memories and \(plan.publishedRemovals) deletion markers.")
+                    Text("Publish notebook · Memories \(plan.total) · Deletion markers \(plan.publishedRemovals)")
                         .accessibilityIdentifier("sync-count")
                     if !plan.removedEntries.isEmpty || !plan.removedLinks.isEmpty {
                         Text("Deletions take priority, even for restored items. Export a backup before continuing.")

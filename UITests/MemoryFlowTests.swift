@@ -113,7 +113,7 @@ final class MemoryFlowTests: XCTestCase {
         press(item("explore-library"))
         press(item("show-sync"))
         press(item("choose-sync"))
-        checkText("sync-count", "Publish 1")
+        checkText("sync-count", "Memories 1")
         record("17-sync")
         press(item("apply-sync"))
         checkText("sync-result", "Published to Personal")

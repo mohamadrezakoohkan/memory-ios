@@ -38,7 +38,7 @@ public struct FolderSync: Sendable {
             let data = try Data(contentsOf: file)
             let replica = try JSONDecoder().decode(Replica.self, from: data)
             guard replica.version == 1 else { throw ImportError.unsupportedVersion }
-            let source = try NotebookImport(data: replica.archive, current: Notebook())
+            let source = try NotebookImport(data: replica.archive, current: Notebook(), referenceDates: true)
             deleted.formUnion(replica.removedEntries)
             unlinked.formUnion(replica.removedLinks)
             if file.lastPathComponent == own.lastPathComponent {
@@ -62,12 +62,12 @@ public struct FolderSync: Sendable {
         removedLinks = connections.subtracting(kept.links.map(\.id))
         var merged = kept
         for replica in replicas {
-            let delta = try NotebookImport(data: surviving(replica).exportJSON(), current: merged)
+            let delta = try NotebookImport(data: surviving(replica).archiveJSON(referenceDates: true), current: merged, referenceDates: true)
             merged = Notebook(entries: merged.entries + delta.entries, links: merged.links + delta.links)
         }
         total = merged.entries.count
-        let archive = try merged.exportJSON()
-        additions = try NotebookImport(data: archive, current: kept)
+        let archive = try merged.archiveJSON(referenceDates: true)
+        additions = try NotebookImport(data: archive, current: kept, referenceDates: true)
         publication = try JSONEncoder().encode(Replica(version: 1, archive: archive,
                                                        removedEntries: deleted, removedLinks: unlinked))
     }
