@@ -67,6 +67,16 @@ public final class Journal {
         try await apply(.restore(preview))
     }
 
+    public func synchronize(_ plan: FolderSync) async throws {
+        guard !isBusy else { throw JournalError.busy }
+        try plan.validate(against: notebook)
+        isBusy = true
+        defer { isBusy = false }
+        notebook = try await store.perform(.sync(plan))
+        // Publish only committed changes. A failed write is safe to retry.
+        try await Task.detached { try plan.publish() }.value
+    }
+
     private func apply(_ action: JournalAction) async throws {
         // A second window cannot publish an older snapshot over a newer write.
         guard !isBusy else { throw JournalError.busy }

@@ -110,6 +110,13 @@ final class MemoryFlowTests: XCTestCase {
         app.launchEnvironment.removeValue(forKey: "MEMORY_TEST_SHARE")
         launch()
         checkText("memory-row", "https://example.org/orchard")
+        press(item("explore-library"))
+        press(item("show-sync"))
+        press(item("choose-sync"))
+        checkText("sync-count", "Publish 1")
+        record("17-sync")
+        press(item("apply-sync"))
+        checkText("sync-result", "Published to Personal")
         app.terminate()
         app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
         // A separate temporary notebook exercises import without depending on Files recents.
