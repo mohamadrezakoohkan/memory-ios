@@ -153,6 +153,21 @@ final class MemoryFlowTests: XCTestCase {
         #endif
         app.terminate()
         launch()
+        press(item("export-memories"))
+        checkText("export-entries", "2")
+        checkText("export-links", "1")
+        require(item("choose-location"), "export action")
+        record("10-export")
+        press(item("choose-location"))
+        require(app.buttons["Save"], "system save picker")
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        press(app.buttons["Cancel"])
+        #endif
+        require(item("close-export"), "export review after cancelling the picker")
+        press(item("close-export"))
+        XCTAssertTrue(item("close-export").waitForNonExistence(timeout: 10))
         let search = app.searchFields.firstMatch
         let rows = app.descendants(matching: .any).matching(identifier: "memory-row")
         press(search)

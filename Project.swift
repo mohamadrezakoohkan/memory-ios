@@ -34,7 +34,10 @@ let project = Project(
             deploymentTargets: .macOS("14.0"),
             infoPlist: .extendingDefault(with: ["CFBundleDisplayName": "Memory"]),
             sources: ["App/**/*.swift"],
-            entitlements: .dictionary(["com.apple.security.app-sandbox": true]),
+            entitlements: .dictionary([
+                "com.apple.security.app-sandbox": true,
+                "com.apple.security.files.user-selected.read-write": true
+            ]),
             dependencies: [.package(product: "MemoryKit")]
         ),
         .target(
