@@ -1,0 +1,101 @@
+# Memory
+
+A personal knowledge companion for iPhone, iPad and native macOS.
+
+Memory helps people remember their past, understand their thinking and imagine their future. Someone should be able to save a thought in seconds and, years later, discover how it shaped a decision.
+
+**Status** · Product vision and initial requirements. Implementation has yet to begin.
+
+## What counts as a memory?
+
+**A memory is the smallest thing a person wants to keep and return to.** A sentence, a photo, a voice note or a connection between two earlier ideas can stand on its own. People can save something before they know why it matters.
+
+Imagine someone records this after a walk.
+
+> The footbridge reopened on Friday. Today I walked across it and noticed every bench was full. I felt hopeful. Maybe we could hold the reading group here. This reminds me of the library courtyard.
+
+One entry can contain all six kinds of information.
+
+| Facet | What the person captured |
+| --- | --- |
+| Observation | Every bench was full. |
+| Experience | I walked across the bridge. |
+| Thought | Maybe we could hold the reading group here. |
+| Emotion | I felt hopeful. |
+| Factual claim | The footbridge reopened on Friday. |
+| Relationship | This place reminds me of the library courtyard. |
+
+These facets can overlap. None is required. “I felt hopeful” is a complete memory on its own. The reopening date is a claim recorded by the author. Independent verification would require another source.
+
+A relationship can also be the whole insight. Someone might connect two old notes and write, “Both times, what helped was having a place to sit together.” Keep that new reflection with its own date and links to both originals.
+
+## Three product pillars
+
+| Pillar | What a person can do |
+| --- | --- |
+| **Capture** | Save text, voice, photos, screenshots, links or documents without choosing a category first. |
+| **Connect** | Link memories directly and explore suggested relationships through people, places, time, concepts and similarities in meaning. |
+| **Retrieve** | Find an original through search, conversation, a timeline or a relevant reminder, even when the exact wording is forgotten. |
+
+## How knowledge keeps its origin
+
+Distinguish what someone saved, what the system inferred and what it imagined. A single answer can contain all three. Show the distinction beside each part.
+
+| Origin | Example | Required behavior |
+| --- | --- | --- |
+| **Recorded** | “I felt hopeful.” | Open the exact source passage or media item. Preserve the author's wording and distinguish capture time from event time when known. |
+| **AI inference** | “You may prefer informal gathering places.” | Identify the supporting memories, explain the connection and let the person correct or dismiss it. |
+| **AI imagination** | “What if the group tried a walking book club?” | Label it as a new possibility and link to any memories that inspired it. |
+
+An idea someone records is still their idea, even when it describes an imaginary future. Saving an AI suggestion should preserve its origin. If the person later adds a reflection, keep it distinct from the original suggestion. Never silently rewrite an earlier memory to fit a later interpretation.
+
+## Four stages of intelligence
+
+| Stage | Human question | What success looks like |
+| --- | --- | --- |
+| **1. Storage** | What do I know? | I can recover the original, its context and when I saved it. |
+| **2. Understanding** | How is everything connected? | I can follow a proposed connection back to the memories behind it. |
+| **3. Metacognition** | Why do I think the way I do? | I can compare my reasoning over time, including evidence that challenges a pattern. |
+| **4. Imagination** | What else could be possible? | I can turn earlier experiences into new possibilities while keeping their origins clear. |
+
+## Eight product principles
+
+1. **Private by default.** Give people control over what leaves their device and who can access it.
+2. **Local-first and offline-capable.** Preserve the ability to capture and retrieve local memories without a connection.
+3. **Frictionless capture.** Accept an incomplete thought immediately. Context can come later.
+4. **Automatic organization.** Suggest structure and links without requiring manual filing. Let people change or remove them.
+5. **Source-grounded AI.** Cite the original material behind claims about the user's past. Say when the record is insufficient.
+6. **User-owned, exportable data.** Let people export originals, attachments, links and origin information in usable formats and delete what they choose.
+7. **Cross-device continuity.** Preserve identity, edits and connections across devices. Surface conflicting edits for resolution.
+8. **Epistemic integrity.** Keep recorded material, inference and imagination distinguishable through retrieval, editing, synchronization and export.
+
+## Questions that guide acceptance
+
+Use these questions to evaluate the product as it grows. Test with fictional records that include gaps and contradictions.
+
+| Question | A useful answer must… |
+| --- | --- |
+| What was that business idea I had three months ago? | Find the dated original from a paraphrase and distinguish similar candidates. |
+| Why did I decide to move? | Surface reasons written at the time, separate later reflections and acknowledge missing evidence. |
+| What have I changed my mind about this year? | Show earlier and later positions side by side with their dates and sources. |
+| Which of my ideas are connected without me realizing it? | Explain a possible link, cite both ideas and let me reject the suggestion. |
+| What problems do I repeatedly encounter? | Show distinct examples, avoid counting duplicate captures and surface relevant counterexamples. |
+
+## One collection across three platforms
+
+- **iPhone** makes it quick to capture something in the moment and recall it on the go.
+- **iPad** gives people room to arrange related memories, compare sources and explore connections.
+- **Native Mac** supports research, synthesis and writing with multiple windows and keyboard commands.
+
+Share business rules, persistence, synchronization and tests. Adapt navigation, input and window behavior to each platform. Follow the Apple Platform Engineering Foundation's seven principles of locality, determinism, observability, replaceability, verifiability, operability and platform independence.
+
+## First milestone
+
+Prove that a person can save something now and recover it later with its meaning intact. Start with local text and manual links.
+
+1. Save the bridge entry offline without selecting a category. Reopen the app and confirm that the original text and capture time survive.
+2. Save a separate courtyard note. Link the two, add a dated reflection and navigate back to either source.
+3. Search for “reading group” offline. Open the exact entry and distinguish the later reflection from the original.
+4. Remove the link and verify that both originals remain intact.
+
+Run the same scenario independently on iPhone, iPad and native Mac. Cross-device sync, additional media types and AI-assisted interpretation belong to later milestones.
