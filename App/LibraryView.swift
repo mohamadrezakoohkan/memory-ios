@@ -80,13 +80,14 @@ struct LibraryView: View {
                 ToolbarItem(placement: .primaryAction) { composeButton }
             }
             #else
-            .navigationSplitViewColumnWidth(min: 245, ideal: 290, max: 420)
             .searchable(text: $query, placement: .sidebar, prompt: "Search memories")
             .safeAreaInset(edge: .bottom) {
                 HStack { composeButton; Spacer() }
                     .padding(12)
                     .background(.bar)
             }
+            .frame(minWidth: 250, idealWidth: 290)
+            .navigationSplitViewColumnWidth(min: 250, ideal: 290, max: 420)
             #endif
         } detail: {
             if let selection, let entry = journal.notebook.entry(selection) {

@@ -46,10 +46,31 @@ if [[ $status != 0 ]]; then
     tail -110 "$out/test.log" | cut -c 1-400
     exit "$status"
 fi
-python3 - "$out/summary.json" <<'PY'
+python3 - "$out" "$1" <<'PY'
 import json, sys
-summary = json.load(open(sys.argv[1]))
+from pathlib import Path
+
+root, destination = Path(sys.argv[1]), sys.argv[2]
+summary = json.loads((root / "summary.json").read_text())
 if summary["passedTests"] < 1:
     sys.exit("No UI test passed")
-print(summary["title"], summary["result"])
+device = summary["devicesAndConfigurations"][0]["device"]
+if destination != "Mac" and not device["deviceName"].startswith(destination):
+    sys.exit("Wrong simulator family")
+if destination == "Mac" and device["platform"] != "macOS":
+    sys.exit("Expected native macOS")
+evidence = root / "attachments"
+groups = json.loads((evidence / "manifest.json").read_text())
+names = [a["suggestedHumanReadableName"] for group in groups for a in group["attachments"]
+         if (evidence / a["exportedFileName"]).stat().st_size]
+stages = ["01-empty", "02-connected", "04-search", "05-retained", "06-unlinked"]
+if destination == "Mac":
+    stages.append("07-second-window")
+if destination == "iPad":
+    stages.append("03-portrait")
+for stage in stages:
+    for label in (stage, stage + "-hierarchy"):
+        if not any(n.split("_")[0].split(".")[0] == label for n in names):
+            sys.exit(f"Missing evidence for {label}")
+print(device["deviceName"], device["osVersion"], summary["result"], len(stages), "screens captured")
 PY

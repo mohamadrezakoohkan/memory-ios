@@ -134,11 +134,17 @@ final class MemoryFlowTests: XCTestCase {
         checkText("original-text", bridge)
         checkText("reflection-text", reflection)
         press(item("remove-link"))
-        press(app.buttons["Cancel"].firstMatch)
+        #if os(macOS)
+        // The Touch Bar also exposes both actions. Only the sheet can receive a mouse click.
+        let confirmation = app.sheets.firstMatch
+        #else
+        let confirmation = app.alerts.firstMatch
+        #endif
+        press(confirmation.buttons["Cancel"])
         checkText("reflection-text", reflection)
         record("05-retained")
         press(item("remove-link"))
-        press(app.buttons["Remove"].firstMatch)
+        press(confirmation.buttons["Remove"])
         XCTAssertTrue(item("follow-link").waitForNonExistence(timeout: 8))
         XCTAssertFalse(item("reflection-text").exists)
         checkText("original-text", bridge)
@@ -153,12 +159,13 @@ final class MemoryFlowTests: XCTestCase {
         #if os(macOS)
         app.typeKey("n", modifierFlags: .command)
         require(app.windows.element(boundBy: 1), "second window")
-        let front = app.windows.element(boundBy: 0)
-        let back = app.windows.element(boundBy: 1)
-        press(front.descendants(matching: .any).matching(identifier: "memory-row").element(boundBy: 1))
-        let original = "original-text"
-        XCTAssertTrue(content(front.descendants(matching: .any)[original]).contains(bridge))
-        XCTAssertTrue(content(back.descendants(matching: .any)[original]).contains(courtyard))
+        let newWindow = app.windows.firstMatch
+        press(newWindow.buttons.matching(identifier: "memory-row").element(boundBy: 1))
+        let selections = app.staticTexts.matching(identifier: "original-text")
+        require(selections.element(boundBy: 1), "independent selections")
+        let texts = (0...1).map { content(selections.element(boundBy: $0)) }
+        XCTAssertTrue(texts.contains { $0.contains(bridge) })
+        XCTAssertTrue(texts.contains { $0.contains(courtyard) })
         record("07-second-window")
         #else
         app.terminate()
