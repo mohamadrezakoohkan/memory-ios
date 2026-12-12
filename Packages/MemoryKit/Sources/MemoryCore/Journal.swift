@@ -47,6 +47,12 @@ public final class Journal {
         try await apply(.deleteEntry(id))
     }
 
+    public func restore(_ preview: NotebookImport) async throws {
+        try preview.validate(against: notebook)
+        guard !preview.isEmpty else { return }
+        try await apply(.restore(preview))
+    }
+
     private func apply(_ action: JournalAction) async throws {
         // A second window cannot publish an older snapshot over a newer write.
         guard !isBusy else { throw JournalError.busy }

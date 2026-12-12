@@ -88,6 +88,47 @@ final class MemoryFlowTests: XCTestCase {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         #endif
+        // A separate temporary notebook exercises import without depending on Files recents.
+        app.launchEnvironment["MEMORY_IMPORT_JSON"] = """
+        {"formatVersion":1,"entries":[
+          {"id":"00000000-0000-0000-0000-000000000001","text":"Garden journal","capturedAt":1700000000},
+          {"id":"00000000-0000-0000-0000-000000000002","text":"Orchard visit","capturedAt":1700000060}
+        ],"connections":[
+          {"id":"00000000-0000-0000-0000-000000000003","first":"00000000-0000-0000-0000-000000000001",
+           "second":"00000000-0000-0000-0000-000000000002","reflection":"Apple blossoms","createdAt":1700000120}
+        ]}
+        """
+        launch()
+        let importButton = app.buttons.matching(identifier: "import-memories").firstMatch
+        let cancelImport = app.buttons.matching(identifier: "cancel-import").firstMatch
+        press(importButton)
+        checkText("import-entries", "2")
+        checkText("import-links", "1")
+        checkText("import-skipped", "0")
+        record("11-import")
+        press(cancelImport)
+        XCTAssertTrue(cancelImport.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(item("memory-row").exists)
+        press(importButton)
+        press(item("confirm-import"))
+        checkText("memory-row", "Orchard visit")
+        app.terminate()
+        launch()
+        press(importButton)
+        require(item("nothing-new"), "duplicate import explanation")
+        checkText("import-skipped", "3")
+        XCTAssertFalse(item("confirm-import").exists)
+        record("12-duplicate")
+        press(cancelImport)
+        XCTAssertTrue(cancelImport.waitForNonExistence(timeout: 10))
+        press(item("memory-row"))
+        checkText("original-text", "Orchard visit")
+        checkText("reflection-text", "Apple blossoms")
+        press(item("follow-link"))
+        checkText("original-text", "Garden journal")
+        app.terminate()
+        app.launchEnvironment.removeValue(forKey: "MEMORY_IMPORT_JSON")
+        app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
         launch()
         record("01-empty")
         capture(bridge)
