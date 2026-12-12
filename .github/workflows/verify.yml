@@ -1,0 +1,46 @@
+name: Verify Memory
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v3
+      - name: Test persistence and compile mobile and Mac apps
+        run: mise run verify
+
+  ui:
+    name: UI / ${{ matrix.device }}
+    runs-on: macos-15
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad, Mac]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v3
+      - run: mise run ui ${{ matrix.device }}
+      - name: Save UI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UI-${{ matrix.device }}
+          path: |
+            .artifacts/*/attachments/
+            .artifacts/*/summary.json
+            .artifacts/*/test.log
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error

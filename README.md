@@ -4,7 +4,37 @@ A personal knowledge companion for iPhone, iPad and native macOS.
 
 Memory helps people remember their past, understand their thinking and imagine their future. Someone should be able to save a thought in seconds and, years later, discover how it shaped a decision.
 
-**Status** · Product vision and initial requirements. Implementation has yet to begin.
+**Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. Sync, export, AI features and deletion of original entries are still planned.
+
+## Run the app
+
+Use a Mac with Xcode 16.3 or later, a matching simulator runtime and [mise](https://mise.jdx.dev/). Review the task definitions in [mise.toml](mise.toml) before trusting the checkout.
+
+```sh
+mise trust
+mise run generate
+open Memory.xcworkspace
+```
+
+Choose the **Memory** scheme for iPhone or iPad (iOS 17 and later), or **MemoryMac** for a native Mac window (macOS 14 and later). Press ⌘R. Xcode resolves the pinned GRDB dependency on the first build. The app works offline after installation.
+
+| Command | Scope |
+| --- | --- |
+| `mise run test` | Run Swift Testing against temporary SQLite databases. Requires Swift 6.1 or later and SQLite development headers. Linux uses LLD. |
+| `mise run generate` | Generate the workspace using Tuist 4.65.0. |
+| `mise run build` | Generate and compile both debug apps without signing on macOS. |
+| `mise run verify` | Run shared tests and both builds on macOS. |
+| `mise run ui iPhone` | Run the offline journey on an iPhone simulator. |
+| `mise run ui iPad` | Run it on an iPad simulator, including rotation with a selection. |
+| `mise run ui Mac` | Run it in the native Mac app, including keyboard capture and separate windows. |
+
+The [shared Swift package](Packages/MemoryKit) separates feature state and validation from the GRDB adapter. The [SwiftUI app](App) shares the journal across windows and keeps navigation and search local to each window. The first version loads the notebook into memory and searches original text. A connection owns its dated reflection. Removing the connection removes that reflection after confirmation and preserves both originals.
+
+## Verify the interface
+
+On macOS, install the matching iOS Simulator runtime for the mobile runs and allow Xcode to run UI tests. Each test launches a Debug build with a unique database in temporary storage. The test reuses that database when it relaunches the app. It enters fictional notes through the interface and checks the original text, dates, search results, reflection, navigation and both outcomes of removing a link.
+
+Open the result bundle under `.artifacts/<destination>.<run>/Test.xcresult` in Xcode. The adjacent `attachments` directory contains the screenshots and accessibility trees. In GitHub Actions, download the corresponding `UI-iPhone`, `UI-iPad` or `UI-Mac` artifact within seven days. Inspect the screenshots for clipping, overlapping controls and misplaced selections. Passing assertions alone cannot establish visual quality.
 
 ## What counts as a memory?
 

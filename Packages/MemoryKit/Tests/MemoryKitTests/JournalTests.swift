@@ -1,0 +1,91 @@
+import Foundation
+import MemoryCore
+import MemorySQLite
+import Testing
+
+@MainActor
+struct JournalTests {
+    private let file = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString).appendingPathComponent("memory.sqlite")
+    private let start = Date(timeIntervalSinceReferenceDate: 700_000_000.25)
+
+    private func cleanUp() {
+        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+    }
+
+    private func reopen() async throws -> Journal {
+        let journal = Journal(store: SQLiteJournal(file: file), now: { start })
+        try await journal.load()
+        return journal
+    }
+
+    @Test func firstMilestoneSurvivesReopening() async throws {
+        defer { cleanUp() }
+        let original = "  Friday at the bridge.\nA spot for our reading group?  "
+        let bridge = try await reopen().capture(original)
+        let journal = try await reopen()
+        let saved = try #require(journal.notebook.entry(bridge))
+        #expect(saved.text == original)
+        #expect(saved.capturedAt == start)
+        let courtyard = try await journal.capture("Library courtyard")
+        let originals = journal.notebook.entries
+        let later = start.addingTimeInterval(3600)
+        let writer = Journal(store: SQLiteJournal(file: file), now: { later })
+        try await writer.load()
+        try await writer.connect(bridge, to: courtyard, reflection: "Both have benches.")
+        let reader = try await reopen()
+        let link = try #require(reader.notebook.links(for: courtyard).first)
+        #expect(link.createdAt == later)
+        #expect(link.reflection == "Both have benches.")
+        #expect(link.other(than: courtyard) == bridge)
+        #expect(reader.notebook.links(for: bridge).first?.other(than: bridge) == courtyard)
+        #expect(reader.notebook.candidates(for: bridge).isEmpty)
+        #expect(reader.notebook.search(" READING Group ") == [saved])
+        #expect(reader.notebook.search("benches").isEmpty)
+        try await reader.unlink(link.id)
+        let final = try await reopen()
+        #expect(final.notebook.links.isEmpty)
+        #expect(final.notebook.entries == originals)
+        #expect(final.notebook.candidates(for: bridge).map(\.id) == [courtyard])
+    }
+
+    @Test func invalidInputDoesNotChangeTheSnapshot() async throws {
+        defer { cleanUp() }
+        let journal = try await reopen()
+        await #expect(throws: JournalError.emptyEntry) { try await journal.capture(" \n\t") }
+        let a = try await journal.capture("A")
+        let b = try await journal.capture("B")
+        try await journal.connect(a, to: b, reflection: "")
+        let before = journal.notebook
+        await #expect(throws: JournalError.selfLink) { try await journal.connect(a, to: a, reflection: "") }
+        await #expect(throws: JournalError.missingEntry) { try await journal.connect(a, to: UUID(), reflection: "") }
+        await #expect(throws: JournalError.duplicateLink) { try await journal.connect(b, to: a, reflection: "") }
+        await #expect(throws: JournalError.missingLink) { try await journal.unlink(UUID()) }
+        #expect(journal.notebook == before)
+        #expect(!journal.isBusy)
+        let disk = try await reopen()
+        #expect(disk.notebook == before)
+    }
+
+    @Test func searchIsLiteralAndPreservesUnicode() async throws {
+        defer { cleanUp() }
+        let journal = try await reopen()
+        let a = try await journal.capture("من ۱۰۰٪ آماده‌ام")
+        let b = try await journal.capture("That's 100%_certain 🪴")
+        #expect(journal.notebook.search("%_").map(\.id) == [b])
+        #expect(journal.notebook.search("من").map(\.id) == [a])
+        #expect(journal.notebook.search("  ").map(\.id) == [b, a])
+    }
+
+    @Test func failedWriteKeepsPreviousSnapshot() async throws {
+        defer { cleanUp() }
+        let fixedID = UUID()
+        let journal = Journal(store: SQLiteJournal(file: file), newID: { fixedID })
+        try await journal.capture("First")
+        await #expect(throws: (any Error).self) { try await journal.capture("Collision") }
+        #expect(!journal.isBusy)
+        #expect(journal.notebook.entries.map(\.text) == ["First"])
+        let disk = try await reopen()
+        #expect(disk.notebook == journal.notebook)
+    }
+}

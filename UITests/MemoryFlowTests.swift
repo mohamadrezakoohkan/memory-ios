@@ -1,0 +1,183 @@
+import XCTest
+#if os(iOS)
+import UIKit
+#endif
+
+final class MemoryFlowTests: XCTestCase {
+    @MainActor
+    func testOfflineMemories() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let bridge = "A reading group by the footbridge"
+        let courtyard = "The library courtyard"
+        let reflection = "Both places have benches"
+        app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+
+        func item(_ identifier: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        }
+
+        func require(_ element: XCUIElement, _ description: String) {
+            if !element.waitForExistence(timeout: 10) {
+                print(app.debugDescription)
+                XCTFail("Missing \(description)")
+            }
+        }
+
+        func press(_ element: XCUIElement) {
+            require(element, "control \(element)")
+            #if os(macOS)
+            element.click()
+            #else
+            element.tap()
+            #endif
+        }
+
+        func content(_ element: XCUIElement) -> String {
+            [element.label, element.value as? String ?? ""].joined(separator: " ")
+        }
+
+        func checkText(_ id: String, _ expected: String) {
+            let field = item(id)
+            require(field, id)
+            let matches = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", expected, expected)
+            let expectation = XCTNSPredicateExpectation(predicate: matches, object: field)
+            if XCTWaiter.wait(for: [expectation], timeout: 8) != .completed {
+                print(app.debugDescription)
+                XCTFail("Expected \(expected) in \(id), got \(content(field))")
+            }
+        }
+
+        func record(_ name: String) {
+            #if os(macOS)
+            let image = app.windows.firstMatch.screenshot()
+            #else
+            // Element screenshots can crop the rotated simulator to portrait bounds.
+            let image = XCUIScreen.main.screenshot()
+            #endif
+            let screenshot = XCTAttachment(screenshot: image)
+            screenshot.name = name
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "\(name)-hierarchy"
+            tree.lifetime = .keepAlways
+            add(tree)
+        }
+
+        func launch() {
+            app.launch()
+            require(item("new-memory"), "library")
+        }
+
+        func capture(_ text: String) {
+            #if os(macOS)
+            app.typeKey("m", modifierFlags: [.shift, .command])
+            #else
+            press(item("new-memory"))
+            #endif
+            let editor = item("memory-text")
+            press(editor)
+            editor.typeText(text)
+            press(item("save-memory"))
+            checkText("original-text", text)
+        }
+
+        #if os(iOS)
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
+        #endif
+        launch()
+        record("01-empty")
+        capture(bridge)
+        require(item("captured-at"), "original capture date")
+        let captured = content(item("captured-at"))
+        XCTAssertFalse(captured.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        app.terminate()
+        launch()
+        require(item("memory-row"), "persisted bridge")
+        capture(courtyard)
+        press(item("link-memory"))
+        press(item("link-candidate"))
+        let field = item("reflection")
+        press(field)
+        field.typeText(reflection)
+        press(item("save-link"))
+        checkText("reflection-text", reflection)
+        require(item("linked-at"), "reflection date")
+        record("02-connected")
+        press(item("follow-link"))
+        checkText("original-text", bridge)
+        XCTAssertEqual(content(item("captured-at")), captured)
+        press(item("follow-link"))
+        checkText("original-text", courtyard)
+        #if os(iOS)
+        if isPad {
+            let width = app.frame.width
+            XCUIDevice.shared.orientation = .portrait
+            XCTAssertLessThan(app.frame.width, width)
+            checkText("original-text", courtyard)
+            XCTAssertTrue(item("follow-link").isHittable, "The sidebar must not obscure the selection")
+            record("03-portrait")
+            XCUIDevice.shared.orientation = .landscapeLeft
+        }
+        #endif
+        app.terminate()
+        launch()
+        let search = app.searchFields.firstMatch
+        press(search)
+        search.typeText("reading group")
+        let rows = app.descendants(matching: .any).matching(identifier: "memory-row")
+        require(rows.firstMatch, "search result")
+        XCTAssertEqual(rows.count, 1)
+        record("04-search")
+        press(rows.firstMatch)
+        #if os(iOS)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 8))
+        #endif
+        checkText("original-text", bridge)
+        checkText("reflection-text", reflection)
+        press(item("remove-link"))
+        #if os(macOS)
+        // The Touch Bar also exposes both actions. Only the sheet can receive a mouse click.
+        let confirmation = app.sheets.firstMatch
+        #else
+        let confirmation = app.alerts.firstMatch
+        #endif
+        press(confirmation.buttons["Cancel"])
+        checkText("reflection-text", reflection)
+        record("05-retained")
+        press(item("remove-link"))
+        press(confirmation.buttons["Remove"])
+        XCTAssertTrue(item("follow-link").waitForNonExistence(timeout: 8))
+        XCTAssertFalse(item("reflection-text").exists)
+        checkText("original-text", bridge)
+        app.terminate()
+        launch()
+        require(rows.firstMatch, "both saved originals")
+        XCTAssertEqual(rows.count, 2)
+        record("06-unlinked")
+        press(rows.element(boundBy: 0))
+        checkText("original-text", courtyard)
+        XCTAssertFalse(item("follow-link").exists)
+        #if os(macOS)
+        app.typeKey("n", modifierFlags: .command)
+        require(app.windows.element(boundBy: 1), "second window")
+        let newWindow = app.windows.firstMatch
+        press(newWindow.buttons.matching(identifier: "memory-row").element(boundBy: 1))
+        let selections = app.staticTexts.matching(identifier: "original-text")
+        require(selections.element(boundBy: 1), "independent selections")
+        let texts = (0...1).map { content(selections.element(boundBy: $0)) }
+        XCTAssertTrue(texts.contains { $0.contains(bridge) })
+        XCTAssertTrue(texts.contains { $0.contains(courtyard) })
+        record("07-second-window")
+        #else
+        app.terminate()
+        launch()
+        press(rows.element(boundBy: 1))
+        checkText("original-text", bridge)
+        XCTAssertFalse(item("follow-link").exists)
+        #endif
+    }
+}

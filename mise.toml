@@ -1,0 +1,31 @@
+[tasks.test]
+description = "Run the shared Swift and SQLite tests"
+run = '''
+case "$(uname -s)" in
+  Linux) swift test --package-path Packages/MemoryKit -j 4 -Xswiftc -use-ld=lld ;;
+  *) swift test --package-path Packages/MemoryKit ;;
+esac
+'''
+
+[tasks.generate]
+description = "Generate Memory.xcworkspace on macOS"
+tools = { "tuist" = "4.65.0" }
+run = "tuist generate --no-open"
+
+[tasks.build]
+description = "Compile the iPhone/iPad simulator app and native Mac app"
+depends = ["generate"]
+run = '''
+set -e
+xcodebuild -workspace Memory.xcworkspace -scheme Memory -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -workspace Memory.xcworkspace -scheme MemoryMac -configuration Debug -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+'''
+
+[tasks.verify]
+description = "Run shared tests and compile both Apple targets on a Mac"
+depends = ["test", "build"]
+
+[tasks.ui]
+description = "Exercise the offline journey on iPhone, iPad or Mac"
+depends = ["generate"]
+run = "bash Scripts/check-ui.sh"
