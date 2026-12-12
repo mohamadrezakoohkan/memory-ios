@@ -53,7 +53,8 @@ final class MemoryFlowTests: XCTestCase {
             #if os(macOS)
             let image = app.windows.firstMatch.screenshot()
             #else
-            let image = app.screenshot()
+            // Element screenshots can crop the rotated simulator to portrait bounds.
+            let image = XCUIScreen.main.screenshot()
             #endif
             let screenshot = XCTAttachment(screenshot: image)
             screenshot.name = name
@@ -117,6 +118,7 @@ final class MemoryFlowTests: XCTestCase {
             XCUIDevice.shared.orientation = .portrait
             XCTAssertLessThan(app.frame.width, width)
             checkText("original-text", courtyard)
+            XCTAssertTrue(item("follow-link").isHittable, "The sidebar must not obscure the selection")
             record("03-portrait")
             XCUIDevice.shared.orientation = .landscapeLeft
         }
@@ -131,6 +133,9 @@ final class MemoryFlowTests: XCTestCase {
         XCTAssertEqual(rows.count, 1)
         record("04-search")
         press(rows.firstMatch)
+        #if os(iOS)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 8))
+        #endif
         checkText("original-text", bridge)
         checkText("reflection-text", reflection)
         press(item("remove-link"))

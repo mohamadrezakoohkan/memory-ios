@@ -5,6 +5,7 @@ struct LibraryView: View {
     let journal: Journal
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var searching = false
     #endif
 
     private var compact: Bool {
@@ -75,7 +76,11 @@ struct LibraryView: View {
             }
             .navigationTitle("Memories")
             #if os(iOS)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search memories")
+            .searchable(text: $query, isPresented: $searching,
+                        placement: .navigationBarDrawer(displayMode: .always), prompt: "Search memories")
+            .onChange(of: selection) { _, selected in
+                if selected != nil { searching = false }
+            }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) { composeButton }
             }
@@ -103,6 +108,9 @@ struct LibraryView: View {
                 }
             }
         }
+        #if os(iOS)
+        .navigationSplitViewStyle(.balanced)
+        #endif
         .sheet(isPresented: $composing) {
             CaptureSheet(journal: journal, onSave: open)
         }
