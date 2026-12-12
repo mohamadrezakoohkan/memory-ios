@@ -116,6 +116,7 @@ public struct Notebook: Equatable, Sendable {
 public enum JournalAction: Sendable {
     case load
     case restore(NotebookImport)
+    case sync(FolderSync)
     case capture(Entry)
     case connect(Connection)
     case unlink(UUID)

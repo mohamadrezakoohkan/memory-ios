@@ -13,6 +13,10 @@ struct ExploreView: View {
                     InboxView(journal: journal)
                 } label: { Label("Inbox", systemImage: "tray") }
                 .accessibilityIdentifier("show-inbox")
+                NavigationLink {
+                    SyncView(journal: journal)
+                } label: { Label("Sync devices", systemImage: "arrow.triangle.2.circlepath") }
+                .accessibilityIdentifier("show-sync")
             }
             .navigationTitle("Explore")
             .toolbar {
@@ -34,7 +38,6 @@ struct ExploreView: View {
 
 private struct InboxView: View {
     let journal: Journal
-    @Environment(\.dismiss) private var dismiss
     @State private var pending: [ShareInbox.Item] = []
     @State private var failed = false
     @State private var inbox: ShareInbox?
@@ -65,11 +68,6 @@ private struct InboxView: View {
             }
         }
         .navigationTitle("Inbox")
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Back to Explore") { dismiss() }.accessibilityIdentifier("back-inbox")
-            }
-        }
         .task {
             do {
                 #if DEBUG

@@ -4,7 +4,7 @@ A personal knowledge companion for iPhone, iPad and native macOS.
 
 Memory helps people remember their past, understand their thinking and imagine their future. Someone should be able to save a thought in seconds and, years later, discover how it shaped a decision.
 
-**Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. You can export, restore and delete local memories. Sync and AI features are still planned.
+**Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. You can export, restore and delete local memories. Optional folder sync is manual. AI features are still planned.
 
 ## Attach a photo, recording or document
 
@@ -15,6 +15,12 @@ When composing a memory, choose **Photo**, **File** or **Record**. Stop recordin
 Choose **Save to Memory** in the system share sheet for a web link or plain text up to 1 MB. Confirm the preview, then open **Explore → Inbox** in Memory to save or discard the item. The original sharing time is preserved. Pending items stay in a private local app group and are excluded from exports.
 
 For signed builds, enable the same App Group (group.com.mohamadrezakoohkan.memory) on each host and its Share extension with the same development team. Enable the extension in system sharing settings if hidden.
+
+## Sync your devices
+
+In **Explore → Sync devices**, choose a dedicated, trusted folder available to all your devices, for example a private folder in iCloud Drive. Review changes, then apply and publish. Let the provider transfer the files before repeating on the next device. Return to the first device to pull any changes from the others. Nothing runs in the background.
+
+Each installation publishes its own **unencrypted** full snapshot with attachments. Use small collections. Anyone with write access could add or remove memories. Deletions propagate for previously published items, including links. Deletion markers win over old copies and restores with the same IDs. Back up before syncing and choose a new empty folder for an independent restored collection. Old device files and provider history may retain deleted content. Conflicting originals or duplicate connections stop the preview. If publishing fails after the local transaction succeeds, retry with the same folder.
 
 ## Run the app
 

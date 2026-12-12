@@ -63,7 +63,7 @@ evidence = root / "attachments"
 groups = json.loads((evidence / "manifest.json").read_text())
 names = [a["suggestedHumanReadableName"] for group in groups for a in group["attachments"]
          if (evidence / a["exportedFileName"]).stat().st_size]
-stages = ["01-empty", "02-connected", "04-reflection", "04-search", "05-retained", "06-unlinked", "08-delete", "09-survivor", "10-export", "11-import", "12-duplicate", "13-timeline", "14-day", "15-media", "16-inbox"]
+stages = ["01-empty", "02-connected", "04-reflection", "04-search", "05-retained", "06-unlinked", "08-delete", "09-survivor", "10-export", "11-import", "12-duplicate", "13-timeline", "14-day", "15-media", "16-inbox", "17-sync"]
 if destination == "Mac":
     stages.append("07-second-window")
 if destination == "iPad":

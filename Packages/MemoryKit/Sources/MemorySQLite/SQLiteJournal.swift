@@ -55,6 +55,16 @@ public actor SQLiteJournal: JournalStore {
                 try Self.insert(entry, in: db)
             case let .connect(link):
                 try Self.insert(link, in: db)
+            case let .sync(plan):
+                try plan.validate(against: Self.snapshot(in: db))
+                for id in plan.removedLinks {
+                    try db.execute(sql: "DELETE FROM connection WHERE id = ?", arguments: [id])
+                }
+                for id in plan.removedEntries {
+                    try db.execute(sql: "DELETE FROM entry WHERE id = ?", arguments: [id])
+                }
+                for entry in plan.additions.entries.reversed() { try Self.insert(entry, in: db) }
+                for link in plan.additions.links.reversed() { try Self.insert(link, in: db) }
             case let .restore(preview):
                 try preview.validate(against: Self.snapshot(in: db))
                 // Export order is newest first. Preserve the rowid tie-breaker for equal dates.
