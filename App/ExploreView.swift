@@ -14,6 +14,10 @@ struct ExploreView: View {
                 } label: { Label("Inbox", systemImage: "tray") }
                 .accessibilityIdentifier("show-inbox")
                 NavigationLink {
+                    PatternsView(journal: journal, open: reveal)
+                } label: { Label("Thinking patterns", systemImage: "point.3.connected.trianglepath.dotted") }
+                .accessibilityIdentifier("show-patterns")
+                NavigationLink {
                     AskView(journal: journal, open: reveal)
                 } label: { Label("Ask Memory", systemImage: "quote.bubble") }
                 .accessibilityIdentifier("show-ask")
