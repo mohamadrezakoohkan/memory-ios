@@ -151,6 +151,19 @@ final class MemoryFlowTests: XCTestCase {
         press(item("accept-pair"))
         require(item("suggestion-saved"), "accepted connection")
         app.terminate()
+        launch()
+        press(item("explore-library"))
+        press(item("show-ask"))
+        press(item("ask-field"))
+        item("ask-field").typeText("What about travel?")
+        press(item("ask-submit"))
+        require(item("ask-citation"), "grounded answer")
+        press(item("ask-earliest"))
+        checkText("ask-answer", "earliest match")
+        record("20-ask")
+        press(item("ask-citation"))
+        checkText("original-text", "I prefer a quiet train journey")
+        app.terminate()
         app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
         // A separate temporary notebook exercises import without depending on Files recents.
         app.launchEnvironment["MEMORY_IMPORT_JSON"] = """
