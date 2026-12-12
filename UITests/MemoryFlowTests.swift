@@ -241,7 +241,7 @@ final class MemoryFlowTests: XCTestCase {
         // Files launches in a separate process and can take longer on a fresh simulator.
         require(filename, "file picker with the expected name", timeout: 90)
         let cancel = app.buttons["Cancel"].firstMatch
-        if cancel.exists && cancel.isHittable {
+        if isPad && cancel.exists && cancel.isHittable {
             press(cancel)
         } else {
             // Compact Files sheets put Cancel in the overflow menu. Drag the sheet down.

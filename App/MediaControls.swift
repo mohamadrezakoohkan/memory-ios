@@ -78,6 +78,7 @@ struct MediaControls: View {
                 recorder.stop()
                 recorder.deleteRecording()
                 self.recorder = nil
+                deactivate()
             }
         }
         .alert("Couldn’t attach this file", isPresented: $failed) {
@@ -106,10 +107,17 @@ struct MediaControls: View {
                 guard audio.record() else { audio.deleteRecording(); throw JournalError.invalidAttachment }
                 recorder = audio
             } catch {
+                deactivate()
                 working = false
                 failed = true
             }
         }
+    }
+
+    private func deactivate() {
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
     }
 
     private func finish() {
@@ -119,9 +127,7 @@ struct MediaControls: View {
             recorder.deleteRecording()
             self.recorder = nil
             working = false
-            #if os(iOS)
-            try? AVAudioSession.sharedInstance().setActive(false)
-            #endif
+            deactivate()
         }
         do {
             let recording = try Attachment.read(recorder.url)
