@@ -173,6 +173,22 @@ final class MemoryFlowTests: XCTestCase {
         press(item("open-source"))
         checkText("original-text", "I prefer a quiet train journey")
         app.terminate()
+        launch()
+        press(item("explore-library"))
+        press(item("show-imagine"))
+        checkText("possibility", "zine")
+        press(item("another-idea"))
+        checkText("possibility", "walk")
+        record("22-imagine")
+        press(item("save-idea"))
+        checkText("entry-origin", "Imagined possibility")
+        app.terminate()
+        launch()
+        press(item("memory-row"))
+        checkText("entry-origin", "Imagined possibility")
+        press(item("open-source"))
+        checkText("original-text", "I no longer prefer")
+        app.terminate()
         app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
         // A separate temporary notebook exercises import without depending on Files recents.
         app.launchEnvironment["MEMORY_IMPORT_JSON"] = """

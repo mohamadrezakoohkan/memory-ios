@@ -21,6 +21,7 @@ public struct NotebookImport: Sendable, Identifiable {
             let text: String
             let capturedAt: Double
             let attachment: Attachment?
+            let idea: IdeaOrigin?
         }
         struct Link: Decodable {
             let id, first, second: UUID
@@ -49,7 +50,7 @@ public struct NotebookImport: Sendable, Identifiable {
         guard let header = try? decoder.decode(Header.self, from: data) else {
             throw ImportError.invalidArchive
         }
-        guard [1, 2].contains(header.formatVersion) else { throw ImportError.unsupportedVersion }
+        guard [1, 2, 3].contains(header.formatVersion) else { throw ImportError.unsupportedVersion }
         guard let archive = try? decoder.decode(Archive.self, from: data) else {
             throw ImportError.invalidArchive
         }
@@ -67,12 +68,13 @@ public struct NotebookImport: Sendable, Identifiable {
         let occupied = Set(current.links.map(Pair.init))
 
         for row in archive.entries {
-            guard ids.insert(row.id).inserted, header.formatVersion == 2 || row.attachment == nil,
-                  let entry = try? Entry(id: row.id, text: row.text, capturedAt: Self.date(row.capturedAt, referenceDates), attachment: row.attachment)
+            guard ids.insert(row.id).inserted, header.formatVersion >= 2 || row.attachment == nil,
+                  header.formatVersion == 3 || row.idea == nil,
+                  let entry = try? Entry(id: row.id, text: row.text, capturedAt: Self.date(row.capturedAt, referenceDates), attachment: row.attachment, idea: row.idea)
             else { throw ImportError.invalidArchive }
             if let saved = originals[row.id] {
                 // Compare at the export's Unix precision, without normalizing Unicode.
-                guard saved.attachment == row.attachment, saved.text.utf8.elementsEqual(row.text.utf8),
+                guard saved.idea == row.idea, saved.attachment == row.attachment, saved.text.utf8.elementsEqual(row.text.utf8),
                       (referenceDates ? saved.capturedAt.timeIntervalSinceReferenceDate : saved.capturedAt.timeIntervalSince1970) == row.capturedAt
                 else { throw ImportError.conflict }
             } else {

@@ -17,7 +17,7 @@ extension MeaningEngine {
     /// Keep pairwise comparison bounded. Only featurize each original once.
     public func suggestions(in book: Notebook, dismissals: Set<String> = []) -> [ProposedLink] {
         let saved = Set(book.links.map { ProposedLink.key($0.first, $0.second) })
-        let entries = Array(book.entries.prefix(100))
+        let entries = Array(book.entries.lazy.filter { $0.idea == nil }.prefix(100))
         let inputs = entries.map { features($0.text) }
         var pairs: [ProposedLink] = []
         for i in entries.indices {

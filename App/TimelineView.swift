@@ -55,7 +55,7 @@ struct TimelineView: View {
                     .background(.teal.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(day.id, format: .dateTime.weekday(.wide)).font(.headline)
-                    Text(verbatim: day.latest.text)
+                    Text(verbatim: day.latest.displayText)
                         .font(.system(.body, design: .serif))
                         .lineLimit(2)
                         .foregroundStyle(.secondary)

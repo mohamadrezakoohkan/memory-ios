@@ -16,6 +16,7 @@ extension Notebook {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = referenceDates ? .deferredToDate : .secondsSince1970
-        return try encoder.encode(Archive(formatVersion: entries.contains { $0.attachment != nil } ? 2 : 1, entries: entries, connections: links))
+        let version = entries.contains { $0.idea != nil } ? 3 : (entries.contains { $0.attachment != nil } ? 2 : 1)
+        return try encoder.encode(Archive(formatVersion: version, entries: entries, connections: links))
     }
 }

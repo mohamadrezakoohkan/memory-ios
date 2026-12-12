@@ -6,8 +6,15 @@ public struct Entry: Identifiable, Equatable, Sendable, Encodable {
     public let capturedAt: Date
 
     public let attachment: Attachment?
+    public let idea: IdeaOrigin?
 
-    public init(id: UUID, text: String, capturedAt: Date, attachment: Attachment? = nil) throws {
+    public init(id: UUID, text: String, capturedAt: Date, attachment: Attachment? = nil,
+                idea: IdeaOrigin? = nil) throws {
+        if let idea {
+            guard idea.first != idea.second, idea.first != id, idea.second != id, attachment == nil
+            else { throw ImportError.invalidArchive }
+        }
+        self.idea = idea
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw JournalError.emptyEntry
         }

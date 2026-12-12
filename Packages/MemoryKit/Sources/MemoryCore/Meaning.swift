@@ -99,8 +99,9 @@ public struct MeaningEngine {
                 hits[entry.id] = Match(entry: entry, reflection: link, reason: reason, score: score)
             }
         }
-        for entry in book.entries { consider(entry.text, entries: [entry], link: nil) }
+        for entry in book.entries where entry.idea == nil { consider(entry.text, entries: [entry], link: nil) }
         for link in book.links {
+            guard book.entry(link.first)?.idea == nil, book.entry(link.second)?.idea == nil else { continue }
             consider(link.reflection, entries: [link.first, link.second].compactMap { book.entry($0) }, link: link)
         }
         return hits.values.sorted {
