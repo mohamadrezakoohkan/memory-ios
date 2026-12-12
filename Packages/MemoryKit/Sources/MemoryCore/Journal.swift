@@ -30,6 +30,19 @@ public final class Journal {
         return entry.id
     }
 
+    public func receive(_ item: ShareInbox.Item, from inbox: ShareInbox) async throws {
+        guard try inbox.pending().contains(where: { $0.id == item.id }) else { throw JournalError.missingEntry }
+        let entry = try Entry(id: item.id, text: item.text, capturedAt: item.date)
+        if let prior = notebook.entry(item.id) {
+            guard prior.text.utf8.elementsEqual(entry.text.utf8), prior.attachment == nil,
+                  prior.capturedAt.timeIntervalSince1970 == entry.capturedAt.timeIntervalSince1970
+            else { throw ImportError.conflict }
+        } else {
+            try await apply(.capture(entry))
+        }
+        try inbox.remove(item)
+    }
+
     public func connect(_ from: UUID, to: UUID, reflection: String) async throws {
         let link = try Connection(id: newID(), from: from, to: to, reflection: reflection, createdAt: now())
         guard notebook.entry(from) != nil, notebook.entry(to) != nil else { throw JournalError.missingEntry }

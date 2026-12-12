@@ -98,6 +98,20 @@ final class MemoryFlowTests: XCTestCase {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         #endif
+        app.launchEnvironment["MEMORY_TEST_SHARE"] = "yes"
+        launch()
+        press(item("explore-library"))
+        press(item("show-inbox"))
+        checkText("inbox-text", "https://example.org/orchard")
+        record("16-inbox")
+        press(item("accept-share"))
+        XCTAssertTrue(item("accept-share").waitForNonExistence(timeout: 10))
+        app.terminate()
+        app.launchEnvironment.removeValue(forKey: "MEMORY_TEST_SHARE")
+        launch()
+        checkText("memory-row", "https://example.org/orchard")
+        app.terminate()
+        app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
         // A separate temporary notebook exercises import without depending on Files recents.
         app.launchEnvironment["MEMORY_IMPORT_JSON"] = """
         {"formatVersion":1,"entries":[
