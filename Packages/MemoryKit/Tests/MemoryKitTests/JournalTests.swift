@@ -83,6 +83,40 @@ struct JournalTests {
         #expect(journal.notebook.links.first?.reflection == reflection)
     }
 
+    @Test func deletingOneEntryPreservesOtherOriginalsAndTheirConnection() async throws {
+        defer { cleanUp() }
+        let journal = try await reopen()
+        let left = try await journal.capture("Library")
+        let middle = try await journal.capture("Picnic")
+        let right = try await journal.capture("River")
+        try await journal.connect(left, to: middle, reflection: "Shared lunch")
+        try await journal.connect(middle, to: right, reflection: "Lunch outside")
+        try await journal.connect(right, to: left, reflection: "Evening walk")
+        let before = journal.notebook
+        try await journal.deleteEntry(middle)
+        let disk = try await reopen()
+        #expect(disk.notebook == journal.notebook)
+        #expect(disk.notebook.entries == before.entries.filter { $0.id != middle })
+        #expect(disk.notebook.links == before.links.filter { $0.reflection == "Evening walk" })
+        #expect(disk.notebook.search("lunch").isEmpty)
+        #expect(disk.notebook.search("walk").map(\.id) == [right, left])
+    }
+
+    @Test func deletingLastEntryAndRetryingFromStaleSnapshot() async throws {
+        defer { cleanUp() }
+        let journal = try await reopen()
+        let only = try await journal.capture("A single thought")
+        let stale = try await reopen()
+        let previous = stale.notebook
+        try await journal.deleteEntry(only)
+        #expect(journal.notebook == Notebook())
+        await #expect(throws: JournalError.missingEntry) { try await stale.deleteEntry(only) }
+        #expect(stale.notebook == previous)
+        #expect(!stale.isBusy)
+        let disk = try await reopen()
+        #expect(disk.notebook == Notebook())
+    }
+
     @Test func invalidInputDoesNotChangeTheSnapshot() async throws {
         defer { cleanUp() }
         let journal = try await reopen()

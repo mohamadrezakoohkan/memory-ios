@@ -42,6 +42,11 @@ public final class Journal {
         try await apply(.unlink(linkID))
     }
 
+    public func deleteEntry(_ id: UUID) async throws {
+        guard notebook.entry(id) != nil else { throw JournalError.missingEntry }
+        try await apply(.deleteEntry(id))
+    }
+
     private func apply(_ action: JournalAction) async throws {
         // A second window cannot publish an older snapshot over a newer write.
         guard !isBusy else { throw JournalError.busy }

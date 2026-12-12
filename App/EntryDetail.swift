@@ -8,12 +8,25 @@ struct EntryDetail: View {
     @State private var linking = false
     @State private var pendingRemoval: Connection?
     @State private var removeFailed = false
+    @State private var confirmingDelete = false
+    @State private var deleteFailed = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Label("Original", systemImage: "book")
-                    .font(.caption.bold()).foregroundStyle(.secondary)
+                HStack {
+                    Label("Original", systemImage: "book")
+                        .font(.caption.bold()).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Delete memory", systemImage: "trash", role: .destructive) {
+                        confirmingDelete = true
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Delete memory")
+                    .accessibilityIdentifier("delete-memory")
+                    .disabled(journal.isBusy)
+                }
                 Text(verbatim: entry.text)
                     .accessibilityIdentifier("original-text")
                     .font(.system(.title2, design: .serif))
@@ -31,6 +44,21 @@ struct EntryDetail: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Memory")
+        .alert("Delete this memory?", isPresented: $confirmingDelete) {
+            Button("Delete", role: .destructive) {
+                Task {
+                    do { try await journal.deleteEntry(entry.id) } catch { deleteFailed = true }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This permanently deletes the original, all its connections and their reflections. Other memories will stay. This cannot be undone.")
+        }
+        .alert("Couldn’t delete this memory", isPresented: $deleteFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Please try again.")
+        }
         .sheet(isPresented: $linking) {
             LinkSheet(journal: journal, source: entry)
         }

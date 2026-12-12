@@ -58,6 +58,11 @@ public actor SQLiteJournal: JournalStore {
                     arguments: [link.id, link.first, link.second, link.reflection,
                                 link.createdAt.timeIntervalSinceReferenceDate]
                 )
+            case let .deleteEntry(id):
+                // Both statements and the resulting snapshot share this write transaction.
+                try db.execute(sql: "DELETE FROM connection WHERE a = ? OR b = ?", arguments: [id, id])
+                try db.execute(sql: "DELETE FROM entry WHERE id = ?", arguments: [id])
+                guard db.changesCount == 1 else { throw JournalError.missingEntry }
             case let .unlink(id):
                 try db.execute(sql: "DELETE FROM connection WHERE id = ?", arguments: [id])
                 guard db.changesCount == 1 else { throw JournalError.missingLink }

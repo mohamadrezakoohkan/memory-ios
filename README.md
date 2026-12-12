@@ -4,7 +4,7 @@ A personal knowledge companion for iPhone, iPad and native macOS.
 
 Memory helps people remember their past, understand their thinking and imagine their future. Someone should be able to save a thought in seconds and, years later, discover how it shaped a decision.
 
-**Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. Sync, export, AI features and deletion of original entries are still planned.
+**Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. You can delete local originals. Sync, export and AI features are still planned.
 
 ## Run the app
 
@@ -35,6 +35,12 @@ The [shared Swift package](Packages/MemoryKit) separates feature state and valid
 Connect “A reading group by the footbridge” to “The library courtyard” and write “Both places have benches” as the reflection. Reopen the app and search for “benches”. Both originals appear with a **Reflection** excerpt. Open either one to read the full reflection, see its date and follow the link to the other original. Removing the connection removes those matches.
 
 Original text matches come first. Each memory appears once. If several reflections match, the newest matching one supplies the excerpt. Clearing search restores the full list in capture order.
+
+## Delete a memory
+
+Open the memory and choose the trash button beside **Original**. Cancel to leave everything intact. Confirm **Delete** to permanently remove that memory, all links touching it and their reflections from this installation. Other originals and links between them stay intact. There is no undo.
+
+To keep both originals and remove only a connection, use the minus button on the connection instead.
 
 ## Verify the interface
 
