@@ -23,6 +23,7 @@ extension Notebook {
             if $0.capturedAt == $1.capturedAt { return $0.id.uuidString < $1.id.uuidString }
             return $0.capturedAt < $1.capturedAt
         }) {
+            guard entry.idea == nil else { continue }
             let normalized = entry.text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
             guard seen.insert(normalized).inserted else { continue }
             let terms = MeaningEngine.terms(normalized).subtracting(excluded)

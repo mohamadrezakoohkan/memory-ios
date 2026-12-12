@@ -226,7 +226,7 @@ private struct EntryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(verbatim: result.entry.text)
+            Text(verbatim: result.entry.displayText)
                 .font(.system(.body, design: .serif))
                 .lineLimit(2)
             if let excerpt = result.reflectionExcerpt {

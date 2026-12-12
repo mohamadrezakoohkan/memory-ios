@@ -82,7 +82,7 @@ struct NotebookImportTests {
             let bytes = try invalid.exportJSON()
             #expect(throws: ImportError.invalidArchive) { try NotebookImport(data: bytes, current: source) }
         }
-        let newer = Data(#"{"formatVersion":3}"#.utf8)
+        let newer = Data(#"{"formatVersion":4}"#.utf8)
         #expect(throws: ImportError.unsupportedVersion) { try NotebookImport(data: newer, current: source) }
         #expect(throws: ImportError.invalidArchive) { try NotebookImport(data: Data(), current: source) }
     }

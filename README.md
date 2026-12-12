@@ -4,7 +4,7 @@ A personal knowledge companion for iPhone, iPad and native macOS.
 
 Memory helps people remember their past, understand their thinking and imagine their future. Someone should be able to save a thought in seconds and, years later, discover how it shaped a decision.
 
-**Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. You can export, restore and delete local memories. Optional folder sync is manual. Search by meaning runs locally.
+**Status** · Development preview for capture, retrieval, connections, reflection and imagination. Each installation has its own local database. Use sample data during development. You can export, restore and delete local memories. Optional folder sync is manual. Search by meaning runs locally.
 
 ## Attach a photo, recording or document
 
@@ -37,6 +37,12 @@ Ask a question under **Explore → Ask Memory**. Answers use passages from the n
 ## Compare your thinking over time
 
 **Explore → Thinking patterns** compares repeated words across distinct notes saved on different days. Exact repeats after case and whitespace normalization count once. A later phrase such as “no longer” can surface a possible counterexample. Open the dated originals to check the context or dismiss a comparison for this session. These prompts make no claim about your personality or what caused a change.
+
+## Imagine something new
+
+Choose **Explore → Imagine** with at least two originals. Change either source and try another idea. Local prompts combine words from the two notes without needing a model. Builds with the Foundation Models framework on eligible iOS, iPadOS and macOS 26 or later devices can also ask Apple Intelligence to propose a short experiment on device.
+
+Nothing is saved until you choose **Save idea**. An imagined entry keeps its method and two source references. Deleting a source leaves the idea intact, including any words it borrowed. Delete the idea separately to remove those words. Literal search can find imagined entries. Meaning search, Ask Memory, thinking patterns, connection suggestions and new prompts exclude imagined entries as evidence. Update all devices before syncing version 3 archives.
 
 ## Run the app
 
@@ -82,7 +88,7 @@ The JSON file is **unencrypted**. Choose a private local folder for an offline c
 
 The JSON file contains three fields.
 
-- `formatVersion` set to 1 for text or 2 when entries include attachments. Version 2 embeds each attachment name and Base64 bytes. Exported media can contain private metadata.
+- `formatVersion` set to 1 for text, 2 for media or 3 when generated ideas are included. Version 3 preserves the method and both source IDs. Version 2 embeds each attachment name and Base64 bytes. Exported media can contain private metadata.
 - `entries` containing each original's `id`, verbatim `text` and `capturedAt`.
 - `connections` containing `id`, the two entry IDs (`first` and `second`), verbatim `reflection` and `createdAt`. Each connection appears once.
 
@@ -90,7 +96,7 @@ IDs are UUID strings. Times are Unix seconds with fractional precision.
 
 ## Restore a notebook
 
-Choose the down arrow in the library, then select a version 1 or 2 Memory JSON export. Review how many memories and connections will be added and how many records are already saved. Choose **Cancel** to leave the notebook alone or **Import** to add the missing records. The file stays unchanged.
+Choose the down arrow in the library, then select a version 1, 2 or 3 Memory JSON export. Review how many memories and connections will be added and how many records are already saved. Choose **Cancel** to leave the notebook alone or **Import** to add the missing records. The file stays unchanged.
 
 - An import can restore deleted memories, connections and reflections. Existing memories are never replaced. Matching IDs and contents are skipped. Two originals with the same text and different IDs remain distinct.
 - Incomplete files, repeated IDs within the file, conflicting records and duplicate connection pairs stop the entire import. If the notebook changes after preview, reopen the file to review fresh counts.

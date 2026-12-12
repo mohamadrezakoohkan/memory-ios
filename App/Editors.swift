@@ -72,7 +72,7 @@ struct LinkSheet: View {
         NavigationStack {
             Form {
                 Section("From") {
-                    Text(verbatim: source.text).lineLimit(3)
+                    Text(verbatim: source.displayText).lineLimit(3)
                 }
                 Section("Link to") {
                     ForEach(options) { entry in
@@ -81,7 +81,7 @@ struct LinkSheet: View {
                         } label: {
                             HStack {
                                 VStack(alignment: .leading) {
-                                    Text(verbatim: entry.text).lineLimit(2)
+                                    Text(verbatim: entry.displayText).lineLimit(2)
                                     Text(entry.capturedAt, style: .date).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()

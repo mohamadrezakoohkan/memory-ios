@@ -40,6 +40,9 @@ public actor SQLiteJournal: JournalStore {
             try db.execute(sql: "ALTER TABLE entry ADD COLUMN attachmentName TEXT")
             try db.execute(sql: "ALTER TABLE entry ADD COLUMN attachmentData BLOB")
         }
+        migrator.registerMigration("v3-imagination") { db in
+            try db.execute(sql: "ALTER TABLE entry ADD COLUMN ideaOrigin BLOB")
+        }
         try migrator.migrate(database)
         queue = database
         return database
@@ -87,9 +90,10 @@ public actor SQLiteJournal: JournalStore {
 
     private static func insert(_ entry: Entry, in db: Database) throws {
         try db.execute(
-            sql: "INSERT INTO entry (id, body, captured, attachmentName, attachmentData) VALUES (?, ?, ?, ?, ?)",
+            sql: "INSERT INTO entry (id, body, captured, attachmentName, attachmentData, ideaOrigin) VALUES (?, ?, ?, ?, ?, ?)",
             arguments: [entry.id, entry.text, entry.capturedAt.timeIntervalSinceReferenceDate,
-                        entry.attachment?.name, entry.attachment?.bytes]
+                        entry.attachment?.name, entry.attachment?.bytes,
+                        try entry.idea.map { try JSONEncoder().encode($0) }]
         )
     }
 
@@ -106,12 +110,14 @@ public actor SQLiteJournal: JournalStore {
         let links = try Row.fetchAll(db, sql: "SELECT * FROM connection ORDER BY created DESC, rowid DESC")
         return try Notebook(
             entries: entries.map { row in
+                let originData: Data? = row["ideaOrigin"]
+                let origin = try originData.map { try JSONDecoder().decode(IdeaOrigin.self, from: $0) }
                 let name: String? = row["attachmentName"]
                 let data: Data? = row["attachmentData"]
                 guard (name == nil) == (data == nil) else { throw JournalError.invalidAttachment }
                 let media = try name.map { try Attachment(name: $0, bytes: data ?? Data()) }
                 return try Entry(id: row.decode(forColumn: "id"), text: row.decode(forColumn: "body"),
-                          capturedAt: Date(timeIntervalSinceReferenceDate: row.decode(forColumn: "captured")), attachment: media)
+                          capturedAt: Date(timeIntervalSinceReferenceDate: row.decode(forColumn: "captured")), attachment: media, idea: origin)
             },
             links: links.map { row in
                 try Connection(id: row.decode(forColumn: "id"), from: row.decode(forColumn: "a"),

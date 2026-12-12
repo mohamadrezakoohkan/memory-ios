@@ -30,6 +30,15 @@ public final class Journal {
         return entry.id
     }
 
+    public func saveIdea(_ draft: Possibility) async throws -> UUID {
+        let origin = draft.origin
+        guard let a = notebook.entry(origin.first), let b = notebook.entry(origin.second),
+              a.idea == nil, b.idea == nil else { throw JournalError.missingEntry }
+        let idea = try Entry(id: newID(), text: draft.text, capturedAt: now(), idea: origin)
+        try await apply(.capture(idea))
+        return idea.id
+    }
+
     public func receive(_ item: ShareInbox.Item, from inbox: ShareInbox) async throws {
         guard try inbox.pending().contains(where: { $0.id == item.id }) else { throw JournalError.missingEntry }
         let entry = try Entry(id: item.id, text: item.text, capturedAt: item.date)
