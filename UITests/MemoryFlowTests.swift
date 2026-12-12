@@ -169,7 +169,17 @@ final class MemoryFlowTests: XCTestCase {
         // Files calls the action Move or Save depending on the OS and destination.
         let filename = app.textFields.matching(NSPredicate(format: "value BEGINSWITH %@", "Memory")).firstMatch
         require(filename, "file picker with the expected name")
-        press(app.buttons["Cancel"])
+        let cancel = app.buttons["Cancel"].firstMatch
+        if cancel.exists && cancel.isHittable {
+            press(cancel)
+        } else {
+            // Compact Files sheets put Cancel in the overflow menu. Drag the sheet down.
+            let bar = app.navigationBars["FullDocumentManagerViewControllerNavigationBar"]
+            require(bar, "Files navigation bar")
+            let start = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+            let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
+            start.press(forDuration: 0.1, thenDragTo: bottom)
+        }
         XCTAssertTrue(filename.waitForNonExistence(timeout: 10))
         #endif
         let closeExport = app.buttons.matching(identifier: "close-export").firstMatch
