@@ -64,10 +64,48 @@ public struct Notebook: Equatable, Sendable {
         return entries.filter { $0.id != id && !linked.contains($0.id) }
     }
 
-    public func search(_ query: String) -> [Entry] {
+    public struct SearchResult: Identifiable, Equatable, Sendable {
+        public let entry: Entry
+        public let connectionCount: Int
+        /// Present only when a connection explains why this original was returned.
+        public let reflectionExcerpt: String?
+        public var id: UUID { entry.id }
+    }
+
+    public func search(_ query: String) -> [SearchResult] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !term.isEmpty else { return entries }
-        return entries.filter { $0.text.localizedStandardContains(term) }
+        var counts: [UUID: Int] = [:]
+        var excerpts: [UUID: String] = [:]
+        // The store returns newest links first. Keep one explanation per original.
+        for link in links {
+            counts[link.first, default: 0] += 1
+            counts[link.second, default: 0] += 1
+            guard !term.isEmpty,
+                  let match = link.reflection.localizedStandardRange(of: term) else { continue }
+            let excerpt = Self.excerpt(in: link.reflection, around: match)
+            for id in [link.first, link.second] where excerpts[id] == nil {
+                excerpts[id] = excerpt
+            }
+        }
+
+        var direct: [SearchResult] = []
+        var related: [SearchResult] = []
+        for entry in entries {
+            let count = counts[entry.id, default: 0]
+            if term.isEmpty || entry.text.localizedStandardContains(term) {
+                direct.append(SearchResult(entry: entry, connectionCount: count, reflectionExcerpt: nil))
+            } else if let excerpt = excerpts[entry.id] {
+                related.append(SearchResult(entry: entry, connectionCount: count, reflectionExcerpt: excerpt))
+            }
+        }
+        return direct + related
+    }
+
+    private static func excerpt(in text: String, around match: Range<String.Index>) -> String {
+        let start = text.index(match.lowerBound, offsetBy: -18, limitedBy: text.startIndex) ?? text.startIndex
+        let end = text.index(match.upperBound, offsetBy: 32, limitedBy: text.endIndex) ?? text.endIndex
+        let snippet = text[start..<end].split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        return (start == text.startIndex ? "" : "…") + snippet + (end == text.endIndex ? "" : "…")
     }
 }
 

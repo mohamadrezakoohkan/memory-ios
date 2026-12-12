@@ -28,7 +28,13 @@ Choose the **Memory** scheme for iPhone or iPad (iOS 17 and later), or **MemoryM
 | `mise run ui iPad` | Run it on an iPad simulator, including rotation with a selection. |
 | `mise run ui Mac` | Run it in the native Mac app, including keyboard capture and separate windows. |
 
-The [shared Swift package](Packages/MemoryKit) separates feature state and validation from the GRDB adapter. The [SwiftUI app](App) shares the journal across windows and keeps navigation and search local to each window. The first version loads the notebook into memory and searches original text. A connection owns its dated reflection. Removing the connection removes that reflection after confirmation and preserves both originals.
+The [shared Swift package](Packages/MemoryKit) separates feature state and validation from the GRDB adapter. The [SwiftUI app](App) shares the journal across windows and keeps navigation and search local to each window. The app searches original text and connection reflections offline in memory. A connection owns its dated reflection. Removing the connection removes that reflection after confirmation and preserves both originals.
+
+## Find a memory through a reflection
+
+Connect “A reading group by the footbridge” to “The library courtyard” and write “Both places have benches” as the reflection. Reopen the app and search for “benches”. Both originals appear with a **Reflection** excerpt. Open either one to read the full reflection, see its date and follow the link to the other original. Removing the connection removes those matches.
+
+Original text matches come first. Each memory appears once. If several reflections match, the newest matching one supplies the excerpt. Clearing search restores the full list in capture order.
 
 ## Verify the interface
 
