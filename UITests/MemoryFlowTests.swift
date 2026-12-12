@@ -18,8 +18,8 @@ final class MemoryFlowTests: XCTestCase {
             app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         }
 
-        func require(_ element: XCUIElement, _ description: String) {
-            if !element.waitForExistence(timeout: 10) {
+        func require(_ element: XCUIElement, _ description: String, timeout: TimeInterval = 10) {
+            if !element.waitForExistence(timeout: timeout) {
                 print(app.debugDescription)
                 XCTFail("Missing \(description)")
             }
@@ -231,7 +231,8 @@ final class MemoryFlowTests: XCTestCase {
         #else
         // Files calls the action Move or Save depending on the OS and destination.
         let filename = app.textFields.matching(NSPredicate(format: "value BEGINSWITH %@", "Memory")).firstMatch
-        require(filename, "file picker with the expected name")
+        // Files launches in a separate process and can take longer on a fresh simulator.
+        require(filename, "file picker with the expected name", timeout: 90)
         let cancel = app.buttons["Cancel"].firstMatch
         if cancel.exists && cancel.isHittable {
             press(cancel)
@@ -243,7 +244,7 @@ final class MemoryFlowTests: XCTestCase {
             let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
             start.press(forDuration: 0.1, thenDragTo: bottom)
         }
-        XCTAssertTrue(filename.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(filename.waitForNonExistence(timeout: 30))
         #endif
         let closeExport = app.buttons.matching(identifier: "close-export").firstMatch
         press(closeExport)
