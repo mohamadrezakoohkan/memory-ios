@@ -1,0 +1,101 @@
+import MemoryCore
+import SwiftUI
+
+struct EntryDetail: View {
+    let journal: Journal
+    let entry: Entry
+    let open: (UUID) -> Void
+    @State private var linking = false
+    @State private var pendingRemoval: Connection?
+    @State private var removeFailed = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Label("Original", systemImage: "book")
+                    .font(.caption.bold()).foregroundStyle(.secondary)
+                Text(verbatim: entry.text)
+                    .font(.system(.title2, design: .serif))
+                    .lineSpacing(6)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(entry.capturedAt, format: .dateTime.weekday().month().day().year().hour().minute())
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Divider()
+                connections
+            }
+            .padding(24)
+            .frame(maxWidth: 700, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle("Memory")
+        .sheet(isPresented: $linking) {
+            LinkSheet(journal: journal, source: entry)
+        }
+        .confirmationDialog("Remove this connection?", isPresented: Binding(
+            get: { pendingRemoval != nil },
+            set: { if !$0 { pendingRemoval = nil } }
+        ), titleVisibility: .visible, presenting: pendingRemoval) { link in
+            Button("Remove connection", role: .destructive) {
+                Task {
+                    do { try await journal.unlink(link.id) } catch { removeFailed = true }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("This deletes the link and its reflection. Both original memories will stay.")
+        }
+        .alert("Couldn’t remove the connection", isPresented: $removeFailed) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    @ViewBuilder private var connections: some View {
+        let links = journal.notebook.links(for: entry.id)
+        let canLink = !journal.notebook.candidates(for: entry.id).isEmpty
+        HStack {
+            Text("Connections").font(.headline)
+            Spacer()
+            Button("Link memory", systemImage: "link") { linking = true }
+                .disabled(!canLink || journal.isBusy)
+                .accessibilityIdentifier("link-memory")
+        }
+        if links.isEmpty {
+            Text(canLink ? "Link a related memory and record what connects them."
+                         : "Save another memory to make your first connection.")
+                .foregroundStyle(.secondary)
+        }
+        ForEach(links) { link in
+            if let id = link.other(than: entry.id), let related = journal.notebook.entry(id) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top) {
+                        Button { open(id) } label: {
+                            Label {
+                                Text(verbatim: related.text).lineLimit(3).multilineTextAlignment(.leading)
+                            } icon: { Image(systemName: "arrow.up.forward") }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Open linked memory")
+                        Spacer()
+                        Button("Remove connection", systemImage: "minus.circle") {
+                            pendingRemoval = link
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .disabled(journal.isBusy)
+                    }
+                    Divider()
+                    Text(link.reflection.isEmpty ? "Linked" : "Reflection")
+                        .font(.caption.bold()).foregroundStyle(.secondary)
+                    if !link.reflection.isEmpty {
+                        Text(verbatim: link.reflection).textSelection(.enabled)
+                    }
+                    Text(link.createdAt, format: .dateTime.month().day().year().hour().minute())
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .padding()
+                .background(.teal.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
+            }
+        }
+    }
+}
