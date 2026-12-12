@@ -72,7 +72,7 @@ public struct Notebook: Equatable, Sendable {
         public var id: UUID { entry.id }
     }
 
-    public func search(_ query: String) -> [SearchResult] {
+    public func search(_ query: String, on day: Date? = nil, calendar: Calendar = .current) -> [SearchResult] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         var counts: [UUID: Int] = [:]
         var excerpts: [UUID: String] = [:]
@@ -91,6 +91,7 @@ public struct Notebook: Equatable, Sendable {
         var direct: [SearchResult] = []
         var related: [SearchResult] = []
         for entry in entries {
+            if let day, !calendar.isDate(entry.capturedAt, inSameDayAs: day) { continue }
             let count = counts[entry.id, default: 0]
             if term.isEmpty || entry.text.localizedStandardContains(term) {
                 direct.append(SearchResult(entry: entry, connectionCount: count, reflectionExcerpt: nil))

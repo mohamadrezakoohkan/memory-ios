@@ -18,8 +18,8 @@ final class MemoryFlowTests: XCTestCase {
             app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         }
 
-        func require(_ element: XCUIElement, _ description: String) {
-            if !element.waitForExistence(timeout: 10) {
+        func require(_ element: XCUIElement, _ description: String, timeout: TimeInterval = 10) {
+            if !element.waitForExistence(timeout: timeout) {
                 print(app.debugDescription)
                 XCTFail("Missing \(description)")
             }
@@ -97,10 +97,10 @@ final class MemoryFlowTests: XCTestCase {
         app.launchEnvironment["MEMORY_IMPORT_JSON"] = """
         {"formatVersion":1,"entries":[
           {"id":"00000000-0000-0000-0000-000000000001","text":"Garden journal","capturedAt":1700000000},
-          {"id":"00000000-0000-0000-0000-000000000002","text":"Orchard visit","capturedAt":1700000060}
+          {"id":"00000000-0000-0000-0000-000000000002","text":"Orchard visit","capturedAt":1703800000}
         ],"connections":[
           {"id":"00000000-0000-0000-0000-000000000003","first":"00000000-0000-0000-0000-000000000001",
-           "second":"00000000-0000-0000-0000-000000000002","reflection":"Apple blossoms","createdAt":1700000120}
+           "second":"00000000-0000-0000-0000-000000000002","reflection":"Apple blossoms","createdAt":1703800120}
         ]}
         """
         launch()
@@ -126,6 +126,23 @@ final class MemoryFlowTests: XCTestCase {
         record("12-duplicate")
         press(cancelImport)
         XCTAssertTrue(cancelImport.waitForNonExistence(timeout: 10))
+        let days = app.buttons.matching(identifier: "timeline-day")
+        let visibleRows = app.buttons.matching(identifier: "memory-row")
+        press(item("timeline-button"))
+        require(days.element(boundBy: 1), "two distinct capture days")
+        XCTAssertEqual(days.count, 2)
+        record("13-timeline")
+        press(days.element(boundBy: 1))
+        checkText("memory-row", "Garden journal")
+        XCTAssertEqual(visibleRows.count, 1)
+        record("14-day")
+        press(item("clear-day"))
+        checkText("memory-row", "Orchard visit")
+        XCTAssertEqual(visibleRows.count, 2)
+        press(item("timeline-button"))
+        press(days.firstMatch)
+        require(item("clear-day"), "active date filter")
+        XCTAssertEqual(visibleRows.count, 1)
         press(item("memory-row"))
         checkText("original-text", "Orchard visit")
         checkText("reflection-text", "Apple blossoms")
@@ -214,7 +231,8 @@ final class MemoryFlowTests: XCTestCase {
         #else
         // Files calls the action Move or Save depending on the OS and destination.
         let filename = app.textFields.matching(NSPredicate(format: "value BEGINSWITH %@", "Memory")).firstMatch
-        require(filename, "file picker with the expected name")
+        // Files launches in a separate process and can take longer on a fresh simulator.
+        require(filename, "file picker with the expected name", timeout: 90)
         let cancel = app.buttons["Cancel"].firstMatch
         if cancel.exists && cancel.isHittable {
             press(cancel)
@@ -226,7 +244,7 @@ final class MemoryFlowTests: XCTestCase {
             let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
             start.press(forDuration: 0.1, thenDragTo: bottom)
         }
-        XCTAssertTrue(filename.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(filename.waitForNonExistence(timeout: 30))
         #endif
         let closeExport = app.buttons.matching(identifier: "close-export").firstMatch
         press(closeExport)

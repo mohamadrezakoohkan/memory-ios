@@ -3,6 +3,9 @@ import SwiftUI
 
 struct LibraryView: View {
     let journal: Journal
+    @Environment(\.calendar) private var calendar
+    @State private var browsingDates = false
+    @State private var selectedDay: Date?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var searching = false
@@ -41,6 +44,9 @@ struct LibraryView: View {
         }
         .task { await load() }
         .onChange(of: journal.notebook.entries) { _, entries in
+            if let day = selectedDay, !entries.contains(where: { calendar.isDate($0.capturedAt, inSameDayAs: day) }) {
+                selectedDay = nil
+            }
             // A different window may have deleted the selected original.
             guard let id = selection, !entries.contains(where: { $0.id == id }) else { return }
             selection = nil
@@ -55,12 +61,16 @@ struct LibraryView: View {
 
     private func open(_ id: UUID) {
         query = ""
+        if let day = selectedDay, let entry = journal.notebook.entry(id),
+           !calendar.isDate(entry.capturedAt, inSameDayAs: day) {
+            selectedDay = nil
+        }
         selection = id
         column = .detail
     }
 
     private var library: some View {
-        let results = journal.notebook.search(query)
+        let results = journal.notebook.search(query, on: selectedDay, calendar: calendar)
         return NavigationSplitView(columnVisibility: $visibility, preferredCompactColumn: $column) {
             List(selection: $selection) {
                 ForEach(results) { result in
@@ -80,6 +90,9 @@ struct LibraryView: View {
                 } else if results.isEmpty {
                     ContentUnavailableView.search(text: query)
                 }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if !journal.notebook.entries.isEmpty { timelineBar }
             }
             .navigationTitle("Memories")
             #if os(iOS)
@@ -122,6 +135,16 @@ struct LibraryView: View {
         #if os(iOS)
         .navigationSplitViewStyle(.balanced)
         #endif
+        .sheet(isPresented: $browsingDates) {
+            TimelineView(notebook: journal.notebook, selectedDay: selectedDay) { day in
+                selectedDay = day
+                if let day, let id = selection, let entry = journal.notebook.entry(id),
+                   !calendar.isDate(entry.capturedAt, inSameDayAs: day) {
+                    selection = nil
+                    column = .sidebar
+                }
+            }
+        }
         .sheet(isPresented: $reviewingExport) {
             ExportView(journal: journal)
         }
@@ -130,8 +153,35 @@ struct LibraryView: View {
         }
     }
 
+    private var timelineBar: some View {
+        HStack {
+            Button { browsingDates = true } label: {
+                Label {
+                    if let day = selectedDay {
+                        Text(day, format: .dateTime.month().day().year())
+                    } else {
+                        Text("Timeline")
+                    }
+                } icon: { Image(systemName: "calendar") }
+                .frame(minHeight: 44)
+            }
+            .accessibilityIdentifier("timeline-button")
+            Spacer()
+            if selectedDay != nil {
+                Button("All dates") { selectedDay = nil }
+                    .accessibilityIdentifier("clear-day")
+            }
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 16)
+        .background(.bar)
+    }
+
     private var importButton: some View {
-        ImportButton(journal: journal) { query = "" }
+        ImportButton(journal: journal) {
+            query = ""
+            selectedDay = nil
+        }
     }
 
     private var exportButton: some View {
