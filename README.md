@@ -24,8 +24,17 @@ Choose the **Memory** scheme for iPhone or iPad (iOS 17 and later), or **MemoryM
 | `mise run generate` | Generate the workspace using Tuist 4.65.0. |
 | `mise run build` | Generate and compile both debug apps without signing on macOS. |
 | `mise run verify` | Run shared tests and both builds on macOS. |
+| `mise run ui iPhone` | Run the offline journey on an iPhone simulator. |
+| `mise run ui iPad` | Run it on an iPad simulator, including rotation with a selection. |
+| `mise run ui Mac` | Run it in the native Mac app, including keyboard capture and separate windows. |
 
 The [shared Swift package](Packages/MemoryKit) separates feature state and validation from the GRDB adapter. The [SwiftUI app](App) shares the journal across windows and keeps navigation and search local to each window. The first version loads the notebook into memory and searches original text. A connection owns its dated reflection. Removing the connection removes that reflection after confirmation and preserves both originals.
+
+## Verify the interface
+
+On macOS, install the matching iOS Simulator runtime for the mobile runs and allow Xcode to run UI tests. Each test launches a Debug build with a unique database in temporary storage. The test reuses that database when it relaunches the app. It enters fictional notes through the interface and checks the original text, dates, search results, reflection, navigation and both outcomes of removing a link.
+
+Open the result bundle under `.artifacts/<destination>.<run>/Test.xcresult` in Xcode. The adjacent `attachments` directory contains the screenshots and accessibility trees. In GitHub Actions, download the corresponding `UI-iPhone`, `UI-iPad` or `UI-Mac` artifact within seven days. Inspect the screenshots for clipping, overlapping controls and misplaced selections. Passing assertions alone cannot establish visual quality.
 
 ## What counts as a memory?
 

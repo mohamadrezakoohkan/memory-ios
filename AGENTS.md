@@ -13,7 +13,7 @@ Read the [first milestone](README.md#first-milestone) before changing behavior. 
 
 1. Reproduce the affected behavior from a small fixture. Use fictional content only.
 2. Run `mise run test`. For Apple changes, run `mise run verify` on macOS and open the generated workspace.
-3. Exercise the [saved bridge and courtyard scenario](README.md#first-milestone) on iPhone, iPad and native Mac separately. Close and reopen the app to check persistence. Follow the connection in both directions. Cancel removal once before confirming it.
+3. Run `mise run ui iPhone`, `mise run ui iPad` and `mise run ui Mac` on macOS for shared UI changes. Inspect the screenshots and accessibility trees under `.artifacts/`. Exercise the [saved bridge and courtyard scenario](README.md#first-milestone) on iPhone, iPad and native Mac separately. Close and reopen the app to check persistence. Follow the connection in both directions. Cancel removal once before confirming it.
 4. Check compact navigation on iPhone. On iPad, resize the window with an entry selected. On Mac, use Shift-Command-M to capture and compare selections in two windows.
 5. For failures, repeat the smallest failing check after correction. Report exact commands, results, destinations, sample screenshots for visible changes and outstanding checks. A build alone provides no UI evidence.
 

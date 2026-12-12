@@ -3,6 +3,17 @@ import SwiftUI
 
 struct LibraryView: View {
     let journal: Journal
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
+    private var compact: Bool {
+        #if os(iOS)
+        sizeClass == .compact
+        #else
+        false
+        #endif
+    }
     @State private var selection: UUID?
     @State private var visibility: NavigationSplitViewVisibility = .all
     @State private var column: NavigationSplitViewColumn = .sidebar
@@ -53,13 +64,10 @@ struct LibraryView: View {
             }
             .overlay {
                 if journal.notebook.entries.isEmpty {
-                    ContentUnavailableView {
-                        Label("What’s worth remembering?", systemImage: "book.pages")
-                    } description: {
-                        Text("Start with a sentence. Connections can come later.")
-                    } actions: {
-                        Button("Write a memory") { composing = true }
-                            .buttonStyle(.borderedProminent)
+                    if compact {
+                        welcome
+                    } else {
+                        Text("No memories yet").foregroundStyle(.secondary)
                     }
                 } else if results.isEmpty {
                     ContentUnavailableView.search(text: query)
@@ -68,20 +76,24 @@ struct LibraryView: View {
             .navigationTitle("Memories")
             #if os(iOS)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search memories")
-            #else
-            .searchable(text: $query, placement: .sidebar, prompt: "Search memories")
-            #endif
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("New memory", systemImage: "square.and.pencil") { composing = true }
-                        .keyboardShortcut("m", modifiers: [.command, .shift])
-                        .accessibilityIdentifier("new-memory")
-                }
+                ToolbarItem(placement: .primaryAction) { composeButton }
             }
+            #else
+            .navigationSplitViewColumnWidth(min: 245, ideal: 290, max: 420)
+            .searchable(text: $query, placement: .sidebar, prompt: "Search memories")
+            .safeAreaInset(edge: .bottom) {
+                HStack { composeButton; Spacer() }
+                    .padding(12)
+                    .background(.bar)
+            }
+            #endif
         } detail: {
             if let selection, let entry = journal.notebook.entry(selection) {
                 EntryDetail(journal: journal, entry: entry, open: open)
                     .id(entry.id)
+            } else if journal.notebook.entries.isEmpty {
+                welcome
             } else {
                 ContentUnavailableView {
                     Label("Memory", systemImage: "circle.hexagongrid")
@@ -92,6 +104,23 @@ struct LibraryView: View {
         }
         .sheet(isPresented: $composing) {
             CaptureSheet(journal: journal, onSave: open)
+        }
+    }
+
+    private var composeButton: some View {
+        Button("New memory", systemImage: "square.and.pencil") { composing = true }
+            .keyboardShortcut("m", modifiers: [.command, .shift])
+            .accessibilityIdentifier("new-memory")
+    }
+
+    private var welcome: some View {
+        ContentUnavailableView {
+            Label("What’s worth remembering?", systemImage: "book.pages")
+        } description: {
+            Text("Start with a sentence. Connections can come later.")
+        } actions: {
+            Button("Write a memory") { composing = true }
+                .buttonStyle(.borderedProminent)
         }
     }
 }
