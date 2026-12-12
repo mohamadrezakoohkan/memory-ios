@@ -36,6 +36,12 @@ Connect “A reading group by the footbridge” to “The library courtyard” a
 
 Original text matches come first. Each memory appears once. If several reflections match, the newest matching one supplies the excerpt. Clearing search restores the full list in capture order.
 
+## Browse by capture date
+
+Choose **Timeline** in the library to see days with saved originals, grouped by month. Each day shows a preview of the newest original and the number of memories saved that day. Choose a day to filter the library, then search within it. **All dates** clears the date filter and keeps your search.
+
+The timeline uses the local calendar and the original capture time. A reflection written later never moves the original. Each window has its own date filter. Following a link to a different day clears the filter so the other original is visible.
+
 ## Export your notebook
 
 Use the export icon in the library toolbar on iPhone or iPad, or at the bottom of the Mac sidebar. Review the counts, choose a location and save. The snapshot includes every saved memory on this installation, even when search is active. Unsaved drafts are excluded.
