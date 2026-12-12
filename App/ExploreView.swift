@@ -14,6 +14,10 @@ struct ExploreView: View {
                 } label: { Label("Inbox", systemImage: "tray") }
                 .accessibilityIdentifier("show-inbox")
                 NavigationLink {
+                    MeaningView(journal: journal, open: reveal)
+                } label: { Label("Search by meaning", systemImage: "text.magnifyingglass") }
+                .accessibilityIdentifier("show-meaning")
+                NavigationLink {
                     SyncView(journal: journal)
                 } label: { Label("Sync devices", systemImage: "arrow.triangle.2.circlepath") }
                 .accessibilityIdentifier("show-sync")

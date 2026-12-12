@@ -119,6 +119,29 @@ final class MemoryFlowTests: XCTestCase {
         checkText("sync-result", "Published to Personal")
         app.terminate()
         app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
+        // An independent notebook for the Explore tools.
+        app.launchEnvironment["MEMORY_IMPORT_JSON"] = """
+        {"formatVersion":1,"entries":[
+          {"id":"00000000-0000-0000-0000-000000000011","text":"I prefer a quiet train journey to the coast.","capturedAt":1700000000},
+          {"id":"00000000-0000-0000-0000-000000000012","text":"The rail trip gave me time to sketch.","capturedAt":1703800000},
+          {"id":"00000000-0000-0000-0000-000000000013","text":"I no longer prefer a quiet train. I like talking to people.","capturedAt":1710000000}
+        ],"connections":[]}
+        """
+        launch()
+        press(item("import-memories"))
+        press(item("confirm-import"))
+        require(item("memory-row"), "Explore examples")
+        press(item("explore-library"))
+        press(item("show-meaning"))
+        press(item("meaning-field"))
+        item("meaning-field").typeText("travel")
+        press(item("meaning-search"))
+        require(item("meaning-match"), "a journey or trip")
+        record("18-meaning")
+        press(item("meaning-match"))
+        require(item("original-text"), "original behind a match")
+        app.terminate()
+        app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
         // A separate temporary notebook exercises import without depending on Files recents.
         app.launchEnvironment["MEMORY_IMPORT_JSON"] = """
         {"formatVersion":1,"entries":[
