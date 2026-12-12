@@ -36,6 +36,7 @@ struct EntryDetail: View {
                 Text(entry.capturedAt, format: .dateTime.weekday().month().day().year().hour().minute())
                     .accessibilityIdentifier("captured-at")
                     .font(.subheadline).foregroundStyle(.secondary)
+                if let file = entry.attachment { AttachmentPreview(file: file) }
                 Divider()
                 connections
             }

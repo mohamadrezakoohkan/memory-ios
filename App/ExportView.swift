@@ -27,7 +27,7 @@ struct ExportView: View {
                         .font(.largeTitle)
                         .foregroundStyle(.teal)
                         .accessibilityHidden(true)
-                    Text("Save a copy of every memory on this device, including dates, connections and reflections.")
+                    Text("Save a copy of every memory on this device, including attachments, dates, connections and reflections.")
                     VStack(spacing: 12) {
                         HStack {
                             Text("Memories")

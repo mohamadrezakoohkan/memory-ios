@@ -12,6 +12,7 @@ final class MemoryFlowTests: XCTestCase {
         let courtyard = "The library courtyard"
         let reflection = "Both places have benches"
         app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
+        app.launchEnvironment["MEMORY_TEST_FILE"] = "picnic.txt"
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
 
         func item(_ identifier: String) -> XCUIElement {
@@ -85,6 +86,10 @@ final class MemoryFlowTests: XCTestCase {
             let editor = item("memory-text")
             press(editor)
             editor.typeText(text)
+            if text == "Old picnic plan" {
+                press(item("attach-file"))
+                require(item("remove-attachment"), "selected file")
+            }
             press(item("save-memory"))
             checkText("original-text", text)
         }
@@ -162,6 +167,8 @@ final class MemoryFlowTests: XCTestCase {
         require(item("memory-row"), "persisted bridge")
         let temporary = "Old picnic plan"
         capture(temporary)
+        require(item("preview-file"), "persisted file")
+        record("15-media")
         press(item("link-memory"))
         press(item("link-candidate"))
         press(item("reflection"))

@@ -6,6 +6,10 @@ Memory helps people remember their past, understand their thinking and imagine t
 
 **Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. You can export, restore and delete local memories. Sync and AI features are still planned.
 
+## Attach a photo, recording or document
+
+When composing a memory, choose **Photo**, **File** or **Record**. Stop recording before saving. Save a caption or leave it blank to use the filename. Open the attachment from the original with Quick Look. Search also matches filenames. One file up to 10 MB per memory is supported. Attachments are copied into the local SQLite database. The current app loads the full collection into memory, so keep collections small.
+
 ## Run the app
 
 Use a Mac with Xcode 16.3 or later, a matching simulator runtime and [mise](https://mise.jdx.dev/). Review the task definitions in [mise.toml](mise.toml) before trusting the checkout.
@@ -50,7 +54,7 @@ The JSON file is **unencrypted**. Choose a private local folder for an offline c
 
 The JSON file contains three fields.
 
-- `formatVersion` set to `1`.
+- `formatVersion` set to 1 for text or 2 when entries include attachments. Version 2 embeds each attachment name and Base64 bytes. Exported media can contain private metadata.
 - `entries` containing each original's `id`, verbatim `text` and `capturedAt`.
 - `connections` containing `id`, the two entry IDs (`first` and `second`), verbatim `reflection` and `createdAt`. Each connection appears once.
 
@@ -58,7 +62,7 @@ IDs are UUID strings. Times are Unix seconds with fractional precision.
 
 ## Restore a notebook
 
-Choose the down arrow in the library, then select a version 1 Memory JSON export. Review how many memories and connections will be added and how many records are already saved. Choose **Cancel** to leave the notebook alone or **Import** to add the missing records. The file stays unchanged.
+Choose the down arrow in the library, then select a version 1 or 2 Memory JSON export. Review how many memories and connections will be added and how many records are already saved. Choose **Cancel** to leave the notebook alone or **Import** to add the missing records. The file stays unchanged.
 
 - An import can restore deleted memories, connections and reflections. Existing memories are never replaced. Matching IDs and contents are skipped. Two originals with the same text and different IDs remain distinct.
 - Incomplete files, repeated IDs within the file, conflicting records and duplicate connection pairs stop the entire import. If the notebook changes after preview, reopen the file to review fresh counts.

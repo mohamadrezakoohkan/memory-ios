@@ -17,6 +17,7 @@ let project = Project(
             deploymentTargets: .iOS("17.0"),
             infoPlist: .extendingDefault(with: [
                 "UILaunchScreen": [:],
+                "NSMicrophoneUsageDescription": "Record a voice note for this memory.",
                 "UIApplicationSceneManifest": ["UIApplicationSupportsMultipleScenes": true],
                 "UISupportedInterfaceOrientations": [
                     "UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft",
@@ -32,10 +33,11 @@ let project = Project(
             product: .app,
             bundleId: "com.mohamadrezakoohkan.memory.mac",
             deploymentTargets: .macOS("14.0"),
-            infoPlist: .extendingDefault(with: ["CFBundleDisplayName": "Memory"]),
+            infoPlist: .extendingDefault(with: ["CFBundleDisplayName": "Memory", "NSMicrophoneUsageDescription": "Record a voice note for this memory."]),
             sources: ["App/**/*.swift"],
             entitlements: .dictionary([
                 "com.apple.security.app-sandbox": true,
+                "com.apple.security.device.audio-input": true,
                 "com.apple.security.files.user-selected.read-write": true
             ]),
             dependencies: [.package(product: "MemoryKit")]

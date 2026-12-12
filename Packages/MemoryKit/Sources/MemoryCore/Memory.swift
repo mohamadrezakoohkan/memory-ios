@@ -5,11 +5,14 @@ public struct Entry: Identifiable, Equatable, Sendable, Encodable {
     public let text: String
     public let capturedAt: Date
 
-    public init(id: UUID, text: String, capturedAt: Date) throws {
+    public let attachment: Attachment?
+
+    public init(id: UUID, text: String, capturedAt: Date, attachment: Attachment? = nil) throws {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw JournalError.emptyEntry
         }
         self.id = id
+        self.attachment = attachment
         self.text = text
         self.capturedAt = capturedAt
     }
@@ -39,7 +42,7 @@ public struct Connection: Identifiable, Equatable, Sendable, Encodable {
 }
 
 public enum JournalError: Error, Equatable {
-    case emptyEntry, selfLink, duplicateLink, missingEntry, missingLink, busy
+    case invalidAttachment, emptyEntry, selfLink, duplicateLink, missingEntry, missingLink, busy
 }
 
 public struct Notebook: Equatable, Sendable {
@@ -93,7 +96,7 @@ public struct Notebook: Equatable, Sendable {
         for entry in entries {
             if let day, !calendar.isDate(entry.capturedAt, inSameDayAs: day) { continue }
             let count = counts[entry.id, default: 0]
-            if term.isEmpty || entry.text.localizedStandardContains(term) {
+            if term.isEmpty || entry.text.localizedStandardContains(term) || entry.attachment?.name.localizedStandardContains(term) == true {
                 direct.append(SearchResult(entry: entry, connectionCount: count, reflectionExcerpt: nil))
             } else if let excerpt = excerpts[entry.id] {
                 related.append(SearchResult(entry: entry, connectionCount: count, reflectionExcerpt: excerpt))
