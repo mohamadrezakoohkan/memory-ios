@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Entry: Identifiable, Equatable, Sendable {
+public struct Entry: Identifiable, Equatable, Sendable, Encodable {
     public let id: UUID
     public let text: String
     public let capturedAt: Date
@@ -15,7 +15,7 @@ public struct Entry: Identifiable, Equatable, Sendable {
     }
 }
 
-public struct Connection: Identifiable, Equatable, Sendable {
+public struct Connection: Identifiable, Equatable, Sendable, Encodable {
     public let id: UUID
     public let first: UUID
     public let second: UUID

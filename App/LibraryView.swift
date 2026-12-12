@@ -20,6 +20,7 @@ struct LibraryView: View {
     @State private var column: NavigationSplitViewColumn = .sidebar
     @State private var query = ""
     @State private var composing = false
+    @State private var reviewingExport = false
     @State private var loadFailed = false
 
     var body: some View {
@@ -88,12 +89,13 @@ struct LibraryView: View {
                 if selected != nil { searching = false }
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) { exportButton }
                 ToolbarItem(placement: .primaryAction) { composeButton }
             }
             #else
             .searchable(text: $query, placement: .sidebar, prompt: "Memories and reflections")
             .safeAreaInset(edge: .bottom) {
-                HStack { composeButton; Spacer() }
+                HStack { composeButton; Spacer(); exportButton }
                     .padding(12)
                     .background(.bar)
             }
@@ -117,9 +119,22 @@ struct LibraryView: View {
         #if os(iOS)
         .navigationSplitViewStyle(.balanced)
         #endif
+        .sheet(isPresented: $reviewingExport) {
+            ExportView(journal: journal)
+        }
         .sheet(isPresented: $composing) {
             CaptureSheet(journal: journal, onSave: open)
         }
+    }
+
+    private var exportButton: some View {
+        Button("Export memories", systemImage: "square.and.arrow.up") {
+            reviewingExport = true
+        }
+        .labelStyle(.iconOnly)
+        .help("Export memories")
+        .accessibilityIdentifier("export-memories")
+        .disabled(journal.isBusy || journal.notebook.entries.isEmpty)
     }
 
     private var composeButton: some View {

@@ -153,6 +153,38 @@ final class MemoryFlowTests: XCTestCase {
         #endif
         app.terminate()
         launch()
+        press(item("export-memories"))
+        checkText("export-entries", "2")
+        checkText("export-links", "1")
+        require(item("choose-location"), "export action")
+        record("10-export")
+        press(item("choose-location"))
+        #if os(macOS)
+        let panel = app.sheets["save-panel"]
+        require(panel.buttons["OKButton"], "system export panel")
+        checkText("saveAsNameTextField", "Memory")
+        press(panel.buttons["CancelButton"])
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 10))
+        #else
+        // Files calls the action Move or Save depending on the OS and destination.
+        let filename = app.textFields.matching(NSPredicate(format: "value BEGINSWITH %@", "Memory")).firstMatch
+        require(filename, "file picker with the expected name")
+        let cancel = app.buttons["Cancel"].firstMatch
+        if cancel.exists && cancel.isHittable {
+            press(cancel)
+        } else {
+            // Compact Files sheets put Cancel in the overflow menu. Drag the sheet down.
+            let bar = app.navigationBars["FullDocumentManagerViewControllerNavigationBar"]
+            require(bar, "Files navigation bar")
+            let start = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+            let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
+            start.press(forDuration: 0.1, thenDragTo: bottom)
+        }
+        XCTAssertTrue(filename.waitForNonExistence(timeout: 10))
+        #endif
+        let closeExport = app.buttons.matching(identifier: "close-export").firstMatch
+        press(closeExport)
+        XCTAssertTrue(closeExport.waitForNonExistence(timeout: 10))
         let search = app.searchFields.firstMatch
         let rows = app.descendants(matching: .any).matching(identifier: "memory-row")
         press(search)

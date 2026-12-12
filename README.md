@@ -4,7 +4,7 @@ A personal knowledge companion for iPhone, iPad and native macOS.
 
 Memory helps people remember their past, understand their thinking and imagine their future. Someone should be able to save a thought in seconds and, years later, discover how it shaped a decision.
 
-**Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. You can delete local originals. Sync, export and AI features are still planned.
+**Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. You can export the notebook and delete local originals. Sync, import and AI features are still planned.
 
 ## Run the app
 
@@ -35,6 +35,20 @@ The [shared Swift package](Packages/MemoryKit) separates feature state and valid
 Connect “A reading group by the footbridge” to “The library courtyard” and write “Both places have benches” as the reflection. Reopen the app and search for “benches”. Both originals appear with a **Reflection** excerpt. Open either one to read the full reflection, see its date and follow the link to the other original. Removing the connection removes those matches.
 
 Original text matches come first. Each memory appears once. If several reflections match, the newest matching one supplies the excerpt. Clearing search restores the full list in capture order.
+
+## Export your notebook
+
+Use the export icon in the library toolbar on iPhone or iPad, or at the bottom of the Mac sidebar. Review the counts, choose a location and save. The snapshot includes every saved memory on this installation, even when search is active. Unsaved drafts are excluded.
+
+The JSON file is **unencrypted**. Choose a private local folder for an offline copy. A cloud folder may synchronize it. Deleting a memory later leaves existing copies untouched.
+
+The JSON file contains three fields.
+
+- `formatVersion` set to `1`.
+- `entries` containing each original's `id`, verbatim `text` and `capturedAt`.
+- `connections` containing `id`, the two entry IDs (`first` and `second`), verbatim `reflection` and `createdAt`. Each connection appears once.
+
+IDs are UUID strings. Times are Unix seconds with fractional precision. There is no import command yet.
 
 ## Delete a memory
 
