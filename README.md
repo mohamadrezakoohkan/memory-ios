@@ -30,6 +30,10 @@ Open **Explore → Search by meaning**. Try “travel” to recover a note about
 
 In **Explore → Suggested connections**, compare two originals side by side in time. Open either source, dismiss the pair on this installation, or save a bidirectional link. The app compares the latest 100 entries with the same local words, concepts and optional embedding model used for search. A suggestion can be wrong, especially where wording is similar and opinions differ. Only your explicit choice creates a connection. No generated text is saved as a reflection.
 
+## Ask Memory
+
+Ask a question under **Explore → Ask Memory**. Answers use passages from the notebook. Open a numbered source to read the original. Ask **Earliest** or **Latest** for a save date, **Why?** for passages that explicitly mention a reason, or **More** for the next matches. Date answers refer to capture or reflection time. Answers use local retrieval and simple English follow-up rules. Closing the view or changing the notebook clears the conversation.
+
 ## Run the app
 
 Use a Mac with Xcode 16.3 or later, a matching simulator runtime and [mise](https://mise.jdx.dev/). Review the task definitions in [mise.toml](mise.toml) before trusting the checkout.
