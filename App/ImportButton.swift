@@ -63,7 +63,7 @@ struct ImportButton: View {
                     return try NotebookImport(data: Data(contentsOf: url), current: current)
                 }.value
             } catch ImportError.unsupportedVersion {
-                message = "This export uses an unsupported format version. Choose a version 1 file."
+                message = "This export uses an unsupported format version. Choose a version 1 or 2 file."
             } catch ImportError.conflict {
                 message = "A memory or connection conflicts with a saved one. Nothing was changed."
             } catch ImportError.invalidArchive {

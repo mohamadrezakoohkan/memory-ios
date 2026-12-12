@@ -23,8 +23,9 @@ public final class Journal {
     }
 
     @discardableResult
-    public func capture(_ text: String) async throws -> UUID {
-        let entry = try Entry(id: newID(), text: text, capturedAt: now())
+    public func capture(_ text: String, attachment: Attachment? = nil) async throws -> UUID {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? attachment?.name ?? text : text
+        let entry = try Entry(id: newID(), text: body, capturedAt: now(), attachment: attachment)
         try await apply(.capture(entry))
         return entry.id
     }

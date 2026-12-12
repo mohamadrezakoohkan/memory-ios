@@ -20,6 +20,7 @@ public struct NotebookImport: Sendable, Identifiable {
             let id: UUID
             let text: String
             let capturedAt: Double
+            let attachment: Attachment?
         }
         struct Link: Decodable {
             let id, first, second: UUID
@@ -44,7 +45,7 @@ public struct NotebookImport: Sendable, Identifiable {
         guard let header = try? decoder.decode(Header.self, from: data) else {
             throw ImportError.invalidArchive
         }
-        guard header.formatVersion == 1 else { throw ImportError.unsupportedVersion }
+        guard [1, 2].contains(header.formatVersion) else { throw ImportError.unsupportedVersion }
         guard let archive = try? decoder.decode(Archive.self, from: data) else {
             throw ImportError.invalidArchive
         }
@@ -62,12 +63,12 @@ public struct NotebookImport: Sendable, Identifiable {
         let occupied = Set(current.links.map(Pair.init))
 
         for row in archive.entries {
-            guard ids.insert(row.id).inserted,
-                  let entry = try? Entry(id: row.id, text: row.text, capturedAt: Self.date(row.capturedAt))
+            guard ids.insert(row.id).inserted, header.formatVersion == 2 || row.attachment == nil,
+                  let entry = try? Entry(id: row.id, text: row.text, capturedAt: Self.date(row.capturedAt), attachment: row.attachment)
             else { throw ImportError.invalidArchive }
             if let saved = originals[row.id] {
                 // Compare at the export's Unix precision, without normalizing Unicode.
-                guard saved.text.utf8.elementsEqual(row.text.utf8),
+                guard saved.attachment == row.attachment, saved.text.utf8.elementsEqual(row.text.utf8),
                       saved.capturedAt.timeIntervalSince1970 == row.capturedAt
                 else { throw ImportError.conflict }
             } else {

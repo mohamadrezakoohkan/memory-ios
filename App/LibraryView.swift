@@ -237,6 +237,7 @@ private struct EntryRow: View {
             HStack {
                 Text(result.entry.capturedAt, format: .dateTime.month(.abbreviated).day().year().hour().minute())
                 Spacer()
+                if result.entry.attachment != nil { Image(systemName: "paperclip").accessibilityLabel("Attachment") }
                 if result.connectionCount > 0 { Label("\(result.connectionCount)", systemImage: "link") }
             }
             .font(.caption)

@@ -6,6 +6,8 @@ struct CaptureSheet: View {
     let onSave: (UUID) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var draft = ""
+    @State private var attachment: Attachment?
+    @State private var working = false
     @State private var failed = false
     @FocusState private var focused: Bool
 
@@ -19,6 +21,7 @@ struct CaptureSheet: View {
                     .accessibilityLabel("Memory text")
                     .accessibilityIdentifier("memory-text")
                     .font(.body)
+                MediaControls(attachment: $attachment, working: $working)
                 Label("Stored on this device", systemImage: "internaldrive")
                     .foregroundStyle(.secondary).font(.caption)
             }
@@ -32,21 +35,21 @@ struct CaptureSheet: View {
                     Button("Save") {
                         Task {
                             do {
-                                let id = try await journal.capture(draft)
+                                let id = try await journal.capture(draft, attachment: attachment)
                                 dismiss()
                                 onSave(id)
                             } catch { failed = true }
                         }
                     }
                     .keyboardShortcut(.return, modifiers: .command)
-                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(working || (attachment == nil && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
                     .accessibilityIdentifier("save-memory")
                 }
             }
         }
         .editorFrame()
         .disabled(journal.isBusy)
-        .interactiveDismissDisabled(!draft.isEmpty || journal.isBusy)
+        .interactiveDismissDisabled(!draft.isEmpty || attachment != nil || working || journal.isBusy)
         .onAppear { focused = true }
         .alert("Couldn’t save this memory", isPresented: $failed) {
             Button("OK", role: .cancel) {}
