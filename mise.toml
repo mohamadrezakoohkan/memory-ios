@@ -24,3 +24,8 @@ xcodebuild -workspace Memory.xcworkspace -scheme MemoryMac -configuration Debug 
 [tasks.verify]
 description = "Run shared tests and compile both Apple targets on a Mac"
 depends = ["test", "build"]
+
+[tasks.ui]
+description = "Exercise the offline journey on iPhone, iPad or Mac"
+depends = ["generate"]
+run = "bash Scripts/check-ui.sh"

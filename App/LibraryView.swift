@@ -4,6 +4,7 @@ import SwiftUI
 struct LibraryView: View {
     let journal: Journal
     @State private var selection: UUID?
+    @State private var visibility: NavigationSplitViewVisibility = .all
     @State private var column: NavigationSplitViewColumn = .sidebar
     @State private var query = ""
     @State private var composing = false
@@ -41,12 +42,13 @@ struct LibraryView: View {
 
     private var library: some View {
         let results = journal.notebook.search(query)
-        return NavigationSplitView(preferredCompactColumn: $column) {
+        return NavigationSplitView(columnVisibility: $visibility, preferredCompactColumn: $column) {
             List(selection: $selection) {
                 ForEach(results) { entry in
                     NavigationLink(value: entry.id) {
                         EntryRow(entry: entry, count: journal.notebook.links(for: entry.id).count)
                     }
+                    .accessibilityIdentifier("memory-row")
                 }
             }
             .overlay {
@@ -64,7 +66,11 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("Memories")
-            .searchable(text: $query, prompt: "Search memories")
+            #if os(iOS)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search memories")
+            #else
+            .searchable(text: $query, placement: .sidebar, prompt: "Search memories")
+            #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("New memory", systemImage: "square.and.pencil") { composing = true }

@@ -88,6 +88,7 @@ struct LinkSheet: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("link-candidate")
                         .accessibilityAddTraits(target == entry.id ? .isSelected : [])
                     }
                 }

@@ -15,11 +15,13 @@ struct EntryDetail: View {
                 Label("Original", systemImage: "book")
                     .font(.caption.bold()).foregroundStyle(.secondary)
                 Text(verbatim: entry.text)
+                    .accessibilityIdentifier("original-text")
                     .font(.system(.title2, design: .serif))
                     .lineSpacing(6)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(entry.capturedAt, format: .dateTime.weekday().month().day().year().hour().minute())
+                    .accessibilityIdentifier("captured-at")
                     .font(.subheadline).foregroundStyle(.secondary)
                 Divider()
                 connections
@@ -32,11 +34,11 @@ struct EntryDetail: View {
         .sheet(isPresented: $linking) {
             LinkSheet(journal: journal, source: entry)
         }
-        .confirmationDialog("Remove this connection?", isPresented: Binding(
+        .alert("Remove this connection?", isPresented: Binding(
             get: { pendingRemoval != nil },
             set: { if !$0 { pendingRemoval = nil } }
-        ), titleVisibility: .visible, presenting: pendingRemoval) { link in
-            Button("Remove connection", role: .destructive) {
+        ), presenting: pendingRemoval) { link in
+            Button("Remove", role: .destructive) {
                 Task {
                     do { try await journal.unlink(link.id) } catch { removeFailed = true }
                 }
@@ -75,11 +77,13 @@ struct EntryDetail: View {
                             } icon: { Image(systemName: "arrow.up.forward") }
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("follow-link")
                         .accessibilityHint("Open linked memory")
                         Spacer()
                         Button("Remove connection", systemImage: "minus.circle") {
                             pendingRemoval = link
                         }
+                        .accessibilityIdentifier("remove-link")
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                         .disabled(journal.isBusy)
@@ -89,8 +93,10 @@ struct EntryDetail: View {
                         .font(.caption.bold()).foregroundStyle(.secondary)
                     if !link.reflection.isEmpty {
                         Text(verbatim: link.reflection).textSelection(.enabled)
+                            .accessibilityIdentifier("reflection-text")
                     }
                     Text(link.createdAt, format: .dateTime.month().day().year().hour().minute())
+                        .accessibilityIdentifier("linked-at")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .padding()

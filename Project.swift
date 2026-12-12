@@ -36,6 +36,30 @@ let project = Project(
             sources: ["App/**/*.swift"],
             entitlements: .dictionary(["com.apple.security.app-sandbox": true]),
             dependencies: [.package(product: "MemoryKit")]
+        ),
+        .target(
+            name: "MemoryUITests",
+            destinations: [.iPhone, .iPad],
+            product: .uiTests,
+            bundleId: "com.mohamadrezakoohkan.memory.ui-tests",
+            deploymentTargets: .iOS("17.0"),
+            sources: ["UITests/**/*.swift"],
+            dependencies: [.target(name: "Memory")]
+        ),
+        .target(
+            name: "MemoryMacUITests",
+            destinations: [.mac],
+            product: .uiTests,
+            bundleId: "com.mohamadrezakoohkan.memory.mac.ui-tests",
+            deploymentTargets: .macOS("14.0"),
+            sources: ["UITests/**/*.swift"],
+            dependencies: [.target(name: "MemoryMac")]
         )
+    ],
+    schemes: [
+        .scheme(name: "MobileFlow", buildAction: .buildAction(targets: ["Memory"]),
+                testAction: .targets(["MemoryUITests"])),
+        .scheme(name: "MacFlow", buildAction: .buildAction(targets: ["MemoryMac"]),
+                testAction: .targets(["MemoryMacUITests"]))
     ]
 )
