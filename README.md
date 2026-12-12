@@ -4,7 +4,7 @@ A personal knowledge companion for iPhone, iPad and native macOS.
 
 Memory helps people remember their past, understand their thinking and imagine their future. Someone should be able to save a thought in seconds and, years later, discover how it shaped a decision.
 
-**Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. You can export the notebook and delete local originals. Sync, import and AI features are still planned.
+**Status** · First implementation of [offline text and manual links](#first-milestone). Each installation has its own local database. Use sample data during development. You can export, restore and delete local memories. Sync and AI features are still planned.
 
 ## Run the app
 
@@ -48,7 +48,17 @@ The JSON file contains three fields.
 - `entries` containing each original's `id`, verbatim `text` and `capturedAt`.
 - `connections` containing `id`, the two entry IDs (`first` and `second`), verbatim `reflection` and `createdAt`. Each connection appears once.
 
-IDs are UUID strings. Times are Unix seconds with fractional precision. There is no import command yet.
+IDs are UUID strings. Times are Unix seconds with fractional precision.
+
+## Restore a notebook
+
+Choose the down arrow in the library, then select a version 1 Memory JSON export. Review how many memories and connections will be added and how many records are already saved. Choose **Cancel** to leave the notebook alone or **Import** to add the missing records. The file stays unchanged.
+
+- An import can restore deleted memories, connections and reflections. Existing memories are never replaced. Matching IDs and contents are skipped. Two originals with the same text and different IDs remain distinct.
+- Incomplete files, repeated IDs within the file, conflicting records and duplicate connection pairs stop the entire import. If the notebook changes after preview, reopen the file to review fresh counts.
+- The app reads the archive into memory. Choose a trusted file. Exported JSON contains readable personal data.
+
+The UI test supplies a fictional JSON file at the file picker boundary in an isolated Debug notebook. It cancels the preview, imports, relaunches, retries the same file and follows the restored link. To test the system picker manually, choose a local JSON export from Files or Finder and verify the counts before confirming.
 
 ## Delete a memory
 

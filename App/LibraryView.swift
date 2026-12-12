@@ -89,13 +89,16 @@ struct LibraryView: View {
                 if selected != nil { searching = false }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { exportButton }
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    importButton
+                    exportButton
+                }
                 ToolbarItem(placement: .primaryAction) { composeButton }
             }
             #else
             .searchable(text: $query, placement: .sidebar, prompt: "Memories and reflections")
             .safeAreaInset(edge: .bottom) {
-                HStack { composeButton; Spacer(); exportButton }
+                HStack { composeButton; Spacer(); importButton; exportButton }
                     .padding(12)
                     .background(.bar)
             }
@@ -125,6 +128,10 @@ struct LibraryView: View {
         .sheet(isPresented: $composing) {
             CaptureSheet(journal: journal, onSave: open)
         }
+    }
+
+    private var importButton: some View {
+        ImportButton(journal: journal) { query = "" }
     }
 
     private var exportButton: some View {

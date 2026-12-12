@@ -48,16 +48,14 @@ public actor SQLiteJournal: JournalStore {
             case .load:
                 break
             case let .capture(entry):
-                try db.execute(
-                    sql: "INSERT INTO entry (id, body, captured) VALUES (?, ?, ?)",
-                    arguments: [entry.id, entry.text, entry.capturedAt.timeIntervalSinceReferenceDate]
-                )
+                try Self.insert(entry, in: db)
             case let .connect(link):
-                try db.execute(
-                    sql: "INSERT INTO connection (id, a, b, reflection, created) VALUES (?, ?, ?, ?, ?)",
-                    arguments: [link.id, link.first, link.second, link.reflection,
-                                link.createdAt.timeIntervalSinceReferenceDate]
-                )
+                try Self.insert(link, in: db)
+            case let .restore(preview):
+                try preview.validate(against: Self.snapshot(in: db))
+                // Export order is newest first. Preserve the rowid tie-breaker for equal dates.
+                for entry in preview.entries.reversed() { try Self.insert(entry, in: db) }
+                for link in preview.links.reversed() { try Self.insert(link, in: db) }
             case let .deleteEntry(id):
                 // Both statements and the resulting snapshot share this write transaction.
                 try db.execute(sql: "DELETE FROM connection WHERE a = ? OR b = ?", arguments: [id, id])
@@ -69,19 +67,38 @@ public actor SQLiteJournal: JournalStore {
             }
 
             // Read in the transaction so a decoding failure also rolls back the edit.
-            let entries = try Row.fetchAll(db, sql: "SELECT * FROM entry ORDER BY captured DESC, rowid DESC")
-            let links = try Row.fetchAll(db, sql: "SELECT * FROM connection ORDER BY created DESC, rowid DESC")
-            return try Notebook(
-                entries: entries.map { row in
-                    try Entry(id: row.decode(forColumn: "id"), text: row.decode(forColumn: "body"),
-                              capturedAt: Date(timeIntervalSinceReferenceDate: row.decode(forColumn: "captured")))
-                },
-                links: links.map { row in
-                    try Connection(id: row.decode(forColumn: "id"), from: row.decode(forColumn: "a"),
-                                   to: row.decode(forColumn: "b"), reflection: row.decode(forColumn: "reflection"),
-                                   createdAt: Date(timeIntervalSinceReferenceDate: row.decode(forColumn: "created")))
-                }
-            )
+            return try Self.snapshot(in: db)
         }
+    }
+
+    private static func insert(_ entry: Entry, in db: Database) throws {
+        try db.execute(
+            sql: "INSERT INTO entry (id, body, captured) VALUES (?, ?, ?)",
+            arguments: [entry.id, entry.text, entry.capturedAt.timeIntervalSinceReferenceDate]
+        )
+    }
+
+    private static func insert(_ link: Connection, in db: Database) throws {
+        try db.execute(
+            sql: "INSERT INTO connection (id, a, b, reflection, created) VALUES (?, ?, ?, ?, ?)",
+            arguments: [link.id, link.first, link.second, link.reflection,
+                        link.createdAt.timeIntervalSinceReferenceDate]
+        )
+    }
+
+    private static func snapshot(in db: Database) throws -> Notebook {
+        let entries = try Row.fetchAll(db, sql: "SELECT * FROM entry ORDER BY captured DESC, rowid DESC")
+        let links = try Row.fetchAll(db, sql: "SELECT * FROM connection ORDER BY created DESC, rowid DESC")
+        return try Notebook(
+            entries: entries.map { row in
+                try Entry(id: row.decode(forColumn: "id"), text: row.decode(forColumn: "body"),
+                          capturedAt: Date(timeIntervalSinceReferenceDate: row.decode(forColumn: "captured")))
+            },
+            links: links.map { row in
+                try Connection(id: row.decode(forColumn: "id"), from: row.decode(forColumn: "a"),
+                               to: row.decode(forColumn: "b"), reflection: row.decode(forColumn: "reflection"),
+                               createdAt: Date(timeIntervalSinceReferenceDate: row.decode(forColumn: "created")))
+            }
+        )
     }
 }
