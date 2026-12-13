@@ -8,11 +8,14 @@ public struct Conversation: Sendable {
         public let period: String?
         public let answer: String
         public let sources: [MeaningEngine.Match]
+        /// When present, source 1 is the decision note and the remaining sources were saved later.
+        public let decisionSentence: String?
     }
 
     public private(set) var turns: [Turn] = []
     private var matches: [MeaningEngine.Match] = []
     private var offset = 0
+    private var dates: Range<Date>?
     private var period: String?
     private var topic = ""
 
@@ -35,11 +38,13 @@ public struct Conversation: Sendable {
             if query.invalidPeriod {
                 matches = []
                 topic = ""
+                dates = nil
                 period = nil
                 turns.append(Turn(question: question, period: nil,
-                                  answer: "Try one time period, such as last month or March 2024.", sources: []))
+                                  answer: "Try one time period, such as last month or March 2024.", sources: [], decisionSentence: nil))
                 return
             }
+            dates = query.dates
             period = query.label
             if query.dates == nil {
                 topic = query.topic
@@ -54,6 +59,13 @@ public struct Conversation: Sendable {
         }
         let available = matches.filter { hit in
             book.entry(hit.id) == hit.entry && (hit.reflection.map { book.links.contains($0) } ?? true)
+        }
+        if why, let evidence = DecisionEvidence.review(topic: topic, matches: available, book: book, dates: dates) {
+            matches = evidence.sources
+            offset = matches.count
+            turns.append(Turn(question: question, period: period, answer: evidence.answer,
+                              sources: evidence.sources, decisionSentence: evidence.sentence))
+            return
         }
         let sources: [MeaningEngine.Match]
         let answer: String
@@ -97,6 +109,6 @@ public struct Conversation: Sendable {
                 answer = "There are no more matches for this question."
             }
         }
-        turns.append(Turn(question: question, period: period, answer: answer, sources: sources))
+        turns.append(Turn(question: question, period: period, answer: answer, sources: sources, decisionSentence: nil))
     }
 }

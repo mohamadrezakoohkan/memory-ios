@@ -55,6 +55,11 @@ public struct MeaningEngine {
         "stress anxiety worry worried anxious", "music song melody concert"
     ].map { $0.split(separator: " ").map(String.init) }
 
+    /// Reuse local synonyms without interpreting vector similarity as a statement of intent.
+    static func canonicalTerms(_ terms: Set<String>) -> Set<String> {
+        Set(terms.map { term in concepts.first { $0.contains(term) }?.first ?? term })
+    }
+
     struct Features {
         let terms: Set<String>
         let concepts: Set<String>
