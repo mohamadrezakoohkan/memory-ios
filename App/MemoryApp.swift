@@ -16,9 +16,21 @@ struct MemoryApp: App {
         return URL.applicationSupportDirectory.appending(path: "Memory/journal.sqlite")
     }
 
+    #if DEBUG
+    private var testColorScheme: ColorScheme? {
+        let env = ProcessInfo.processInfo.environment
+        guard UUID(uuidString: env["MEMORY_TEST_RUN"] ?? "") != nil,
+              env["MEMORY_TEST_DARK"] == "yes" else { return nil }
+        return .dark
+    }
+    #endif
+
     var body: some Scene {
         WindowGroup {
             LibraryView(journal: journal)
+                #if DEBUG
+                .preferredColorScheme(testColorScheme)
+                #endif
                 #if os(macOS)
                 .frame(minWidth: 700, minHeight: 470)
                 #endif

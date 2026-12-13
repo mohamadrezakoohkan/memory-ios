@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 struct MediaControls: View {
     @Binding var attachment: Attachment?
     @Binding var working: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var choosing = false
     @State private var photo: PhotosPickerItem?
     @State private var recorder: AVAudioRecorder?
@@ -29,9 +30,9 @@ struct MediaControls: View {
                 ProgressView()
             } else {
                 PhotosPicker(selection: $photo, matching: .images) {
-                    Label("Photo", systemImage: "photo")
+                    mediaLabel("Photo", symbol: "photo")
                 }
-                Button("File", systemImage: "paperclip") {
+                Button {
                     #if DEBUG
                     let env = ProcessInfo.processInfo.environment
                     if UUID(uuidString: env["MEMORY_TEST_RUN"] ?? "") != nil,
@@ -41,12 +42,13 @@ struct MediaControls: View {
                     }
                     #endif
                     choosing = true
-                }
+                } label: { mediaLabel("File", symbol: "paperclip") }
                 .accessibilityIdentifier("attach-file")
-                Button("Record", systemImage: "mic") { record() }
+                Button(action: record) { mediaLabel("Record", symbol: "mic") }
             }
         }
         .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.image, .audio, .pdf, .plainText, .rtf, .init(filenameExtension: "docx") ?? .rtf]) { result in
             guard case let .success(url) = result else { failed = true; return }
             working = true
@@ -86,6 +88,17 @@ struct MediaControls: View {
         } message: {
             Text("Check microphone access for recording, or choose a supported photo, audio file or document up to 10 MB.")
         }
+    }
+
+    private func mediaLabel(_ title: LocalizedStringKey, symbol: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+            if typeSize <= .large { Text(title).lineLimit(1) }
+        }
+        .font(.subheadline.weight(.medium))
+        .frame(minWidth: 26, minHeight: 30)
+        .accessibilityLabel(Text(title))
+        .help(Text(title))
     }
 
     private func record() {

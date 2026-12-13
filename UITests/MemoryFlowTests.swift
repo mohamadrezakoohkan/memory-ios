@@ -77,6 +77,19 @@ final class MemoryFlowTests: XCTestCase {
             require(item("new-memory"), "library")
         }
 
+        func chooseFileAction(_ name: String, identifier: String) {
+            #if os(iOS)
+            press(item("notebook-files"))
+            press(app.buttons[name].firstMatch)
+            #else
+            press(item(identifier))
+            #endif
+        }
+
+        func importMemories() {
+            chooseFileAction("Import memories", identifier: "import-memories")
+        }
+
         func capture(_ text: String) {
             #if os(macOS)
             app.typeKey("m", modifierFlags: [.shift, .command])
@@ -86,6 +99,15 @@ final class MemoryFlowTests: XCTestCase {
             let editor = item("memory-text")
             press(editor)
             editor.typeText(text)
+            if text == bridge {
+                record("26-compose")
+                press(item("cancel-memory"))
+                let keep = app.buttons["Keep writing"].firstMatch
+                require(keep, "draft protection")
+                record("28-draft")
+                press(keep)
+                checkText("memory-text", text)
+            }
             if text == "Old picnic plan" {
                 press(item("attach-file"))
                 require(item("remove-attachment"), "selected file")
@@ -128,10 +150,13 @@ final class MemoryFlowTests: XCTestCase {
         ],"connections":[]}
         """
         launch()
-        press(item("import-memories"))
+        importMemories()
         press(item("confirm-import"))
         require(item("memory-row"), "Explore examples")
+        record("25-library")
         press(item("explore-library"))
+        require(item("show-meaning"), "explore search")
+        record("27-explore")
         press(item("show-meaning"))
         press(item("meaning-field"))
         item("meaning-field").typeText("travel")
@@ -215,7 +240,7 @@ final class MemoryFlowTests: XCTestCase {
         ]}
         """
         launch()
-        press(item("import-memories"))
+        importMemories()
         press(item("confirm-import"))
         require(item("memory-row"), "decision examples")
         press(item("explore-library"))
@@ -243,9 +268,8 @@ final class MemoryFlowTests: XCTestCase {
         ]}
         """
         launch()
-        let importButton = app.buttons.matching(identifier: "import-memories").firstMatch
         let cancelImport = app.buttons.matching(identifier: "cancel-import").firstMatch
-        press(importButton)
+        importMemories()
         checkText("import-entries", "2")
         checkText("import-links", "1")
         checkText("import-skipped", "0")
@@ -253,12 +277,12 @@ final class MemoryFlowTests: XCTestCase {
         press(cancelImport)
         XCTAssertTrue(cancelImport.waitForNonExistence(timeout: 10))
         XCTAssertFalse(item("memory-row").exists)
-        press(importButton)
+        importMemories()
         press(item("confirm-import"))
         checkText("memory-row", "Orchard visit")
         app.terminate()
         launch()
-        press(importButton)
+        importMemories()
         require(item("nothing-new"), "duplicate import explanation")
         checkText("import-skipped", "3")
         XCTAssertFalse(item("confirm-import").exists)
@@ -297,7 +321,9 @@ final class MemoryFlowTests: XCTestCase {
         let captured = content(item("captured-at"))
         XCTAssertFalse(captured.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         app.terminate()
+        app.launchEnvironment["MEMORY_TEST_DARK"] = "yes"
         launch()
+        app.launchEnvironment.removeValue(forKey: "MEMORY_TEST_DARK")
         require(item("memory-row"), "persisted bridge")
         let temporary = "Old picnic plan"
         capture(temporary)
@@ -357,7 +383,7 @@ final class MemoryFlowTests: XCTestCase {
         #endif
         app.terminate()
         launch()
-        press(item("export-memories"))
+        chooseFileAction("Export memories", identifier: "export-memories")
         checkText("export-entries", "2")
         checkText("export-links", "1")
         require(item("choose-location"), "export action")
