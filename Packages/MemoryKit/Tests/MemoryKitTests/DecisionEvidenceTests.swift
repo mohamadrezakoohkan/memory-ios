@@ -93,12 +93,14 @@ struct DecisionEvidenceTests {
     }
 
     @Test func shortSubjectAndAdjacentReasonPreserveOriginalWording() throws {
-        let a = try note("I chose AI.\nMy reason was curiosity.", 0)
         let b = try note("I chose art because I liked painting.", 1)
-        var chat = Conversation()
-        chat.ask("Why did I choose AI?", in: Notebook(entries: [a, b]), engine: engine)
-        #expect(chat.turns.last?.decisionSentence == a.text)
-        #expect(chat.turns.last?.answer.contains("gives a reason") == true)
+        for separator in [" ", "\n", "\r\n", "\n\n  "] {
+            let a = try note("I chose AI.\(separator)My reason was curiosity.", 0)
+            var chat = Conversation()
+            chat.ask("Why did I choose AI?", in: Notebook(entries: [a, b]), engine: engine)
+            #expect(chat.turns.last?.decisionSentence == a.text)
+            #expect(chat.turns.last?.answer.contains("gives a reason") == true)
+        }
     }
 
     @Test func missingOrOppositeDecisionDoesNotLicenseAReason() throws {

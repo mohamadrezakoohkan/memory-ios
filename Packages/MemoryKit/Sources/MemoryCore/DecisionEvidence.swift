@@ -36,20 +36,18 @@ struct DecisionEvidence {
             guard hit.reflection == nil else { return nil }
             let passages = sentences(in: hit.passage)
             for (index, sentence) in passages.enumerated() {
-                guard let action = decisionAction(sentence) else { continue }
+                guard let action = decisionAction(String(sentence)) else { continue }
                 let parts = reasonParts(action)
                 let actionNegated = parts.action.split { !$0.isLetter }.prefix(3).contains("not")
                 if negated == actionNegated, focus.isSubset(of: subject(parts.action)) {
                     if !parts.hasReason, index + 1 < passages.count {
                         let next = passages[index + 1]
                         let markers = ["my reason was ", "our reason was ", "the reason was ", "because "]
-                        if markers.contains(where: { next.lowercased().hasPrefix($0) }),
-                           let start = hit.passage.range(of: sentence),
-                           let end = hit.passage.range(of: next, range: start.upperBound..<hit.passage.endIndex) {
-                            return (hit, String(hit.passage[start.lowerBound..<end.upperBound]), true)
+                        if markers.contains(where: { next.lowercased().hasPrefix($0) }) {
+                            return (hit, String(hit.passage[sentence.startIndex..<next.endIndex]), true)
                         }
                     }
-                    return (hit, sentence, parts.hasReason)
+                    return (hit, String(sentence), parts.hasReason)
                 }
             }
             return nil
@@ -90,22 +88,26 @@ struct DecisionEvidence {
         return Self(answer: answer, sources: [note] + later, sentence: sentence)
     }
 
-    private static func sentences(in text: String) -> [String] {
-        var result: [String] = []
+    // Keep indices into the original for verbatim quotes spanning sentence boundaries.
+    private static func sentences(in text: String) -> [Substring] {
+        var result: [Substring] = []
         var start = text.startIndex
-        for index in text.indices where ".!?\n".contains(text[index]) {
-            if text[index] != "?" {
-                result.append(text[start...index].trimmingCharacters(in: .whitespacesAndNewlines))
+        for index in text.indices {
+            let character = text[index]
+            if start == index && character.isWhitespace {
+                start = text.index(after: index)
+            } else if character.isNewline || ".!?".contains(character) {
+                let end = character.isNewline ? index : text.index(after: index)
+                result.append(text[start..<end])
+                start = text.index(after: index)
             }
-            start = text.index(after: index)
         }
-        if start < text.endIndex {
-            result.append(text[start...].trimmingCharacters(in: .whitespacesAndNewlines))
-        }
+        if start < text.endIndex { result.append(text[start...]) }
         return result
     }
 
     private static func decisionAction(_ sentence: String) -> String? {
+        guard !sentence.hasSuffix("?") else { return nil }
         let text = sentence.lowercased().replacingOccurrences(of: "’", with: "'")
         let prefixes = ["i decided ", "we decided ", "i chose ", "we chose ", "i opted ", "we opted ",
                         "i've decided ", "we've decided ", "i have decided ", "we have decided ",
