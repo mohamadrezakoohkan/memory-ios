@@ -25,7 +25,7 @@ struct AskView: View {
                 ProgressView().frame(maxHeight: .infinity)
             } else if conversation.turns.isEmpty {
                 ContentUnavailableView("What do you remember?", systemImage: "quote.bubble",
-                    description: Text("Try “What did I write about travel?” Answers quote your saved passages. This conversation stays in this view."))
+                    description: Text("Try “What did I write about travel last month?” Answers cite your saved passages. This conversation stays in this view."))
             } else {
                 HStack {
                     Button("Earliest") { ask("Earliest") }.accessibilityIdentifier("ask-earliest")
@@ -39,8 +39,15 @@ struct AskView: View {
                     LazyVStack(alignment: .leading, spacing: 14) {
                         ForEach(conversation.turns.reversed()) { turn in
                             Text(verbatim: turn.question).font(.headline)
+                            if let period = turn.period {
+                                Label("Saved \(period)", systemImage: "calendar")
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityIdentifier("ask-period")
+                            }
                             Text(verbatim: turn.answer).accessibilityIdentifier("ask-answer")
-                            ForEach(Array(turn.sources.enumerated()), id: \.element.id) { index, hit in
+                            ForEach(Array(turn.sources.enumerated()), id: \.offset) { index, hit in
                                 Button { open(hit.id) } label: {
                                     HStack(alignment: .top) {
                                         Text("[\(index + 1)]").font(.caption.bold()).padding(.top, 8)
