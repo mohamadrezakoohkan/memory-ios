@@ -6,6 +6,8 @@ Memory helps people remember their past, understand their thinking and imagine t
 
 **Status** · Development preview for capture, retrieval, connections, reflection and imagination. Each installation has its own local database. Use sample data during development. You can export, restore and delete local memories. Optional folder sync is manual. Search by meaning runs locally.
 
+See the [roadmap](ROADMAP.md) for merged features, the proposed next milestone and remaining device checks.
+
 ## Attach a photo, recording or document
 
 When composing a memory, choose **Photo**, **File** or **Record**. Stop recording before saving. Save a caption or leave it blank to use the filename. Open the attachment from the original with Quick Look. Search also matches filenames. One file up to 10 MB per memory is supported. Attachments are copied into the local SQLite database. The current app loads the full collection into memory, so keep collections small.
@@ -218,4 +220,4 @@ Prove that a person can save something now and recover it later with its meaning
 3. Search for “reading group” offline. Open the exact entry and distinguish the later reflection from the original.
 4. Remove the link and verify that both originals remain intact.
 
-Run the same scenario independently on iPhone, iPad and native Mac. Cross-device sync, additional media types and AI-assisted interpretation belong to later milestones.
+The first milestone is complete. Keep running this scenario on iPhone, iPad and native Mac to catch regressions. The [roadmap](ROADMAP.md#what-works-today) tracks the features added since then.
