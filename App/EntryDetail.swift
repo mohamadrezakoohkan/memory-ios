@@ -5,6 +5,8 @@ struct EntryDetail: View {
     let journal: Journal
     let entry: Entry
     let open: (UUID) -> Void
+    @Environment(\.colorScheme) private var scheme
+    private var style: JournalStyle { JournalStyle(scheme) }
     @State private var linking = false
     @State private var pendingRemoval: Connection?
     @State private var removeFailed = false
@@ -13,18 +15,22 @@ struct EntryDetail: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     Label(entry.idea == nil ? "Original" : "Imagined possibility", systemImage: entry.idea == nil ? "book" : "lightbulb")
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(entry.idea == nil ? "Original" : "Imagined possibility")
                         .accessibilityIdentifier("entry-origin")
-                        .font(.caption.bold()).foregroundStyle(.secondary)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(style.ink)
                     Spacer()
-                    Button("Delete memory", systemImage: "trash", role: .destructive) {
-                        confirmingDelete = true
+                    Button { confirmingDelete = true } label: {
+                        Image(systemName: "trash")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
-                    .labelStyle(.iconOnly)
+                    .accessibilityLabel("Delete memory")
+                    .tint(.secondary)
                     .buttonStyle(.borderless)
                     .help("Delete memory")
                     .accessibilityIdentifier("delete-memory")
@@ -32,7 +38,7 @@ struct EntryDetail: View {
                 }
                 Text(verbatim: entry.text)
                     .accessibilityIdentifier("original-text")
-                    .font(.system(.title2, design: .serif))
+                    .font(.system(entry.text.count > 240 ? .title3 : .title, design: .serif))
                     .lineSpacing(6)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -51,14 +57,19 @@ struct EntryDetail: View {
                     }
                 }
                 if let file = entry.attachment { AttachmentPreview(file: file) }
-                Divider()
+                Divider().padding(.top, 12)
                 connections
             }
             .padding(24)
-            .frame(maxWidth: 700, alignment: .leading)
+            .frame(maxWidth: 660, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .background(style.paper.ignoresSafeArea())
         .navigationTitle("Memory")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(style.paper, for: .navigationBar)
+        #endif
         .alert("Delete this memory?", isPresented: $confirmingDelete) {
             Button("Delete", role: .destructive) {
                 Task {
@@ -99,51 +110,75 @@ struct EntryDetail: View {
         let links = journal.notebook.links(for: entry.id)
         let canLink = !journal.notebook.candidates(for: entry.id).isEmpty
         HStack {
-            Text("Connections").font(.headline)
+            Text("Connections").font(.headline).accessibilityAddTraits(.isHeader)
             Spacer()
-            Button("Link memory", systemImage: "link") { linking = true }
-                .disabled(!canLink || journal.isBusy)
+            if canLink {
+                Button { linking = true } label: {
+                    Label("Link memory", systemImage: "link")
+                        .font(.subheadline.weight(.medium))
+                        .frame(minHeight: 36)
+                }
+                .buttonStyle(.borderless)
+                .disabled(journal.isBusy)
                 .accessibilityIdentifier("link-memory")
+            }
         }
         if links.isEmpty {
-            Text(canLink ? "Link a related memory and record what connects them."
+            Text(canLink ? "Link a memory to add a reflection."
                          : "Save another memory to make your first connection.")
-                .foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.secondary)
         }
         ForEach(links) { link in
             if let id = link.other(than: entry.id), let related = journal.notebook.entry(id) {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
                         Button { open(id) } label: {
-                            Label {
-                                Text(verbatim: related.displayText).lineLimit(3).multilineTextAlignment(.leading)
-                            } icon: { Image(systemName: "arrow.up.forward") }
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Image(systemName: "arrow.up.forward")
+                                    .foregroundStyle(style.ink)
+                                Text(verbatim: related.displayText)
+                                    .font(.system(.title3, design: .serif))
+                                    .multilineTextAlignment(.leading)
+                                    .lineLimit(3)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("follow-link")
                         .accessibilityHint("Open linked memory")
-                        Spacer()
-                        Button("Remove connection", systemImage: "minus.circle") {
-                            pendingRemoval = link
+                        Button { pendingRemoval = link } label: {
+                            Image(systemName: "minus.circle")
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove connection")
                         .accessibilityIdentifier("remove-link")
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
+                        .help("Remove connection")
                         .disabled(journal.isBusy)
                     }
-                    Divider()
-                    Text(link.reflection.isEmpty ? "Linked" : "Reflection")
-                        .font(.caption.bold()).foregroundStyle(.secondary)
                     if !link.reflection.isEmpty {
-                        Text(verbatim: link.reflection).textSelection(.enabled)
-                            .accessibilityIdentifier("reflection-text")
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Reflection").font(.caption.bold()).foregroundStyle(style.ink)
+                            Text(verbatim: link.reflection)
+                                .textSelection(.enabled)
+                                .accessibilityIdentifier("reflection-text")
+                        }
+                        .padding(.leading, 12)
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(style.ink.opacity(0.55)).frame(width: 2)
+                        }
                     }
                     Text(link.createdAt, format: .dateTime.month().day().year().hour().minute())
                         .accessibilityIdentifier("linked-at")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                .padding()
-                .background(.teal.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 16)
+                .background(style.wash, in: RoundedRectangle(cornerRadius: 16))
             }
         }
     }

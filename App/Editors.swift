@@ -5,6 +5,8 @@ struct CaptureSheet: View {
     let journal: Journal
     let onSave: (UUID) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @State private var confirmDiscard = false
     @State private var draft = ""
     @State private var attachment: Attachment?
     @State private var working = false
@@ -14,22 +16,50 @@ struct CaptureSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                Text("What do you want to remember?")
-                    .font(.system(.title2, design: .serif))
+                Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(JournalStyle(scheme).ink)
+                    .padding(.horizontal, 4)
                 TextEditor(text: $draft)
                     .focused($focused)
                     .accessibilityLabel("Memory text")
                     .accessibilityIdentifier("memory-text")
-                    .font(.body)
+                    .font(.system(.title3, design: .serif))
+                    .lineSpacing(5)
+                    .scrollContentBackground(.hidden)
+                    .overlay(alignment: .topLeading) {
+                        if draft.isEmpty {
+                            Text(attachment == nil ? "What’s on your mind?" : "Add a caption…")
+                                .font(.system(.title3, design: .serif))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 8)
+                                .accessibilityHidden(true)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                Divider()
                 MediaControls(attachment: $attachment, working: $working)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Label("Stored on this device", systemImage: "internaldrive")
                     .foregroundStyle(.secondary).font(.caption)
             }
             .padding(20)
+            .background(JournalStyle(scheme).paper.ignoresSafeArea())
             .navigationTitle("New memory")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        if draft.isEmpty && attachment == nil && !working {
+                            dismiss()
+                        } else {
+                            confirmDiscard = true
+                        }
+                    }
+                    .accessibilityIdentifier("cancel-memory")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -51,6 +81,12 @@ struct CaptureSheet: View {
         .disabled(journal.isBusy)
         .interactiveDismissDisabled(!draft.isEmpty || attachment != nil || working || journal.isBusy)
         .onAppear { focused = true }
+        .alert("Discard this draft?", isPresented: $confirmDiscard) {
+            Button("Keep writing", role: .cancel) { focused = true }
+            Button("Discard", role: .destructive) { dismiss() }
+        } message: {
+            Text("You’ll lose the text and any attachment in this draft.")
+        }
         .alert("Couldn’t save this memory", isPresented: $failed) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -65,6 +101,7 @@ struct LinkSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var target: UUID?
     @State private var reflection = ""
+    @State private var confirmDiscard = false
     @State private var failed = false
 
     var body: some View {
@@ -105,7 +142,10 @@ struct LinkSheet: View {
             .navigationTitle("Link memories")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        if reflection.isEmpty { dismiss() }
+                        else { confirmDiscard = true }
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Link") {
@@ -125,6 +165,10 @@ struct LinkSheet: View {
         .editorFrame()
         .disabled(journal.isBusy)
         .interactiveDismissDisabled(!reflection.isEmpty || journal.isBusy)
+        .alert("Discard this reflection?", isPresented: $confirmDiscard) {
+            Button("Keep writing", role: .cancel) {}
+            Button("Discard", role: .destructive) { dismiss() }
+        }
         .alert("Couldn’t save this connection", isPresented: $failed) {
             Button("OK", role: .cancel) {}
         }

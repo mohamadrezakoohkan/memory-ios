@@ -5,39 +5,48 @@ struct ExploreView: View {
     let journal: Journal
     let open: (UUID) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NavigationStack {
             List {
-                NavigationLink {
-                    InboxView(journal: journal)
-                } label: { Label("Inbox", systemImage: "tray") }
-                .accessibilityIdentifier("show-inbox")
-                NavigationLink {
-                    ImagineView(journal: journal, open: reveal)
-                } label: { Label("Imagine", systemImage: "lightbulb") }
-                .accessibilityIdentifier("show-imagine")
-                NavigationLink {
-                    PatternsView(journal: journal, open: reveal)
-                } label: { Label("Thinking patterns", systemImage: "point.3.connected.trianglepath.dotted") }
-                .accessibilityIdentifier("show-patterns")
-                NavigationLink {
-                    AskView(journal: journal, open: reveal)
-                } label: { Label("Ask Memory", systemImage: "quote.bubble") }
-                .accessibilityIdentifier("show-ask")
-                NavigationLink {
-                    SuggestionsView(journal: journal, open: reveal)
-                } label: { Label("Suggested connections", systemImage: "link.badge.plus") }
-                .accessibilityIdentifier("show-suggestions")
-                NavigationLink {
-                    MeaningView(journal: journal, open: reveal)
-                } label: { Label("Search by meaning", systemImage: "text.magnifyingglass") }
-                .accessibilityIdentifier("show-meaning")
-                NavigationLink {
-                    SyncView(journal: journal)
-                } label: { Label("Sync devices", systemImage: "arrow.triangle.2.circlepath") }
-                .accessibilityIdentifier("show-sync")
+                Section("Find") {
+                    NavigationLink {
+                        AskView(journal: journal, open: reveal)
+                    } label: { destination("Ask Memory", "Ask a question and check its sources", "quote.bubble") }
+                    .accessibilityIdentifier("show-ask")
+                    NavigationLink {
+                        MeaningView(journal: journal, open: reveal)
+                    } label: { destination("Search by meaning", "Find a note without the exact words", "text.magnifyingglass") }
+                    .accessibilityIdentifier("show-meaning")
+                }
+                Section("Reflect") {
+                    NavigationLink {
+                        SuggestionsView(journal: journal, open: reveal)
+                    } label: { destination("Suggested connections", "Compare two memories you could link", "link") }
+                    .accessibilityIdentifier("show-suggestions")
+                    NavigationLink {
+                        PatternsView(journal: journal, open: reveal)
+                    } label: { destination("Thinking patterns", "Revisit recurring thoughts over time", "point.3.connected.trianglepath.dotted") }
+                    .accessibilityIdentifier("show-patterns")
+                    NavigationLink {
+                        ImagineView(journal: journal, open: reveal)
+                    } label: { destination("Imagine", "Turn two memories into a new idea", "lightbulb") }
+                    .accessibilityIdentifier("show-imagine")
+                }
+                Section("Notebook") {
+                    NavigationLink {
+                        InboxView(journal: journal)
+                    } label: { destination("Inbox", "Review text and links from other apps", "tray") }
+                    .accessibilityIdentifier("show-inbox")
+                    NavigationLink {
+                        SyncView(journal: journal)
+                    } label: { destination("Sync devices", "Review changes in a private folder", "arrow.triangle.2.circlepath") }
+                    .accessibilityIdentifier("show-sync")
+                }
             }
+            .scrollContentBackground(.hidden)
+            .background(JournalStyle(scheme).paper)
             .navigationTitle("Explore")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -46,8 +55,23 @@ struct ExploreView: View {
             }
         }
         #if os(macOS)
-        .frame(width: 520, height: 420)
+        .frame(width: 520, height: 500)
         #endif
+    }
+
+    private func destination(_ title: LocalizedStringKey, _ hint: LocalizedStringKey, _ symbol: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .frame(width: 26)
+                .foregroundStyle(JournalStyle(scheme).ink)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.body.weight(.medium))
+                Text(hint).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
     }
 
     private func reveal(_ id: UUID) {

@@ -8,6 +8,12 @@ Memory helps people remember their past, understand their thinking and imagine t
 
 See the [roadmap](ROADMAP.md) for merged features, the proposed next milestone and remaining device checks.
 
+## Write and revisit a memory
+
+Choose **New memory** to start writing. On Mac, Shift-Command-M opens the editor. If you cancel with text or an attachment, choose **Keep writing** to return to the draft or **Discard** to close it. Drafts belong to the current window.
+
+The library groups memories by day. Search keeps matches in relevance order. In a split view, **Open memory** opens the most recent memory or the first search match when nothing is selected. **Explore** groups tools under Find, Reflect and Notebook.
+
 ## Attach a photo, recording or document
 
 When composing a memory, choose **Photo**, **File** or **Record**. Stop recording before saving. Save a caption or leave it blank to use the filename. Open the attachment from the original with Quick Look. Search also matches filenames. One file up to 10 MB per memory is supported. Attachments are copied into the local SQLite database. The current app loads the full collection into memory, so keep collections small.
@@ -94,7 +100,7 @@ The timeline uses the local calendar and the original capture time. A reflection
 
 ## Export your notebook
 
-Use the export icon in the library toolbar on iPhone or iPad, or at the bottom of the Mac sidebar. Review the counts, choose a location and save. The snapshot includes every saved memory on this installation, even when search is active. Unsaved drafts are excluded.
+Choose **Notebook files** (the ellipsis) → **Export memories** on iPhone or iPad, or the up arrow at the bottom of the Mac sidebar. Review the counts, choose a location and save. The snapshot includes every saved memory on this installation, even when search is active. Unsaved drafts are excluded.
 
 The JSON file is **unencrypted**. Choose a private local folder for an offline copy. A cloud folder may synchronize it. Deleting a memory later leaves existing copies untouched.
 
@@ -108,7 +114,7 @@ IDs are UUID strings. Times are Unix seconds with fractional precision.
 
 ## Restore a notebook
 
-Choose the down arrow in the library, then select a version 1, 2 or 3 Memory JSON export. Review how many memories and connections will be added and how many records are already saved. Choose **Cancel** to leave the notebook alone or **Import** to add the missing records. The file stays unchanged.
+Choose **Notebook files** (the ellipsis) → **Import memories** on iPhone or iPad, or the down arrow at the bottom of the Mac sidebar. Select a version 1, 2 or 3 Memory JSON export. Review how many memories and connections will be added and how many records are already saved. Choose **Cancel** to leave the notebook alone or **Import** to add the missing records. The file stays unchanged.
 
 - An import can restore deleted memories, connections and reflections. Existing memories are never replaced. Matching IDs and contents are skipped. Two originals with the same text and different IDs remain distinct.
 - Incomplete files, repeated IDs within the file, conflicting records and duplicate connection pairs stop the entire import. If the notebook changes after preview, reopen the file to review fresh counts.

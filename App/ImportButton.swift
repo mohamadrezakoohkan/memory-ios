@@ -2,34 +2,28 @@ import MemoryCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct ImportButton: View {
+struct NotebookFiles: View {
     let journal: Journal
     let didImport: () -> Void
+    let export: () -> Void
     @State private var choosing = false
     @State private var reading = false
     @State private var preview: NotebookImport?
     @State private var message: String?
 
     var body: some View {
-        Button("Import memories", systemImage: "square.and.arrow.down") {
-            #if DEBUG
-            // Only a test with an isolated database may substitute the file selection.
-            let env = ProcessInfo.processInfo.environment
-            if UUID(uuidString: env["MEMORY_TEST_RUN"] ?? "") != nil,
-               let fixture = env["MEMORY_IMPORT_JSON"] {
-                let url = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
-                do {
-                    try Data(fixture.utf8).write(to: url)
-                    read(url, temporary: true)
-                } catch { message = "Couldn’t open the test file." }
-                return
+        Group {
+            #if os(iOS)
+            Menu {
+                actions
+            } label: {
+                Label("Notebook files", systemImage: "ellipsis.circle")
             }
+            .accessibilityIdentifier("notebook-files")
+            #else
+            HStack(spacing: 10) { actions }.labelStyle(.iconOnly)
             #endif
-            choosing = true
         }
-        .labelStyle(.iconOnly)
-        .help("Import memories")
-        .accessibilityIdentifier("import-memories")
         .disabled(reading || journal.isBusy)
         .overlay { if reading { ProgressView().controlSize(.small) } }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
@@ -48,6 +42,31 @@ struct ImportButton: View {
         } message: { Text(message ?? "") }
     }
 
+    @ViewBuilder private var actions: some View {
+        Button("Import memories", systemImage: "square.and.arrow.down") {
+            #if DEBUG
+            // Only a test with an isolated database may substitute the file selection.
+            let env = ProcessInfo.processInfo.environment
+            if UUID(uuidString: env["MEMORY_TEST_RUN"] ?? "") != nil,
+               let fixture = env["MEMORY_IMPORT_JSON"] {
+                let url = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+                do {
+                    try Data(fixture.utf8).write(to: url)
+                    read(url, temporary: true)
+                } catch { message = "Couldn’t open the test file." }
+                return
+            }
+            #endif
+            choosing = true
+        }
+        .help("Import memories")
+        .accessibilityIdentifier("import-memories")
+        Button("Export memories", systemImage: "square.and.arrow.up", action: export)
+            .help("Export memories")
+            .accessibilityIdentifier("export-memories")
+            .disabled(journal.notebook.entries.isEmpty)
+    }
+
     private func read(_ url: URL, temporary: Bool = false) {
         reading = true
         let current = journal.notebook
@@ -63,7 +82,7 @@ struct ImportButton: View {
                     return try NotebookImport(data: Data(contentsOf: url), current: current)
                 }.value
             } catch ImportError.unsupportedVersion {
-                message = "This export uses an unsupported format version. Choose a version 1 or 2 file."
+                message = "This export uses an unsupported format version. Choose a version 1, 2 or 3 file."
             } catch ImportError.conflict {
                 message = "A memory or connection conflicts with a saved one. Nothing was changed."
             } catch ImportError.invalidArchive {
