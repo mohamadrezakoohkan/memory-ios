@@ -64,7 +64,7 @@ struct SourcePassage: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
                 Text(match.reflection == nil ? "Original" : "Reflection").bold()
-                Text(match.reflection?.createdAt ?? match.entry.capturedAt, style: .date)
+                Text(match.savedAt, style: .date)
                 Spacer()
                 Image(systemName: "chevron.right")
             }.font(.caption).foregroundStyle(.secondary)

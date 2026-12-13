@@ -11,6 +11,7 @@ public struct MeaningEngine {
         public let reason: String
         public let score: Double
         public var id: UUID { entry.id }
+        public var savedAt: Date { reflection?.createdAt ?? entry.capturedAt }
         public var passage: String { reflection?.reflection ?? entry.text }
     }
 
@@ -86,28 +87,51 @@ public struct MeaningEngine {
     }
 
     public func search(_ query: String, in book: Notebook) -> [Match] {
+        // The library shows one row per original, including both ends of a matching link.
+        var seen = Set<UUID>()
+        return matches(query, in: book, dates: nil, includeBothEnds: true)
+            .filter { seen.insert($0.id).inserted }
+    }
+
+    /// Conversation citations represent individual passages. A stronger original must not
+    /// hide a dated reflection (or vice versa) when the two share an entry ID.
+    func matches(_ query: String, in book: Notebook, dates: Range<Date>?, includeBothEnds: Bool = false) -> [Match] {
         let phrase = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !phrase.isEmpty else { return [] }
-        let target = features(phrase)
-        var hits: [UUID: Match] = [:]
-        func consider(_ text: String, entries: [Entry], link: Connection?) {
-            guard !text.isEmpty else { return }
-            let rank = text.localizedStandardContains(phrase)
-                ? (1.1, "Exact phrase") : similarity(target, features(text))
+        guard !phrase.isEmpty || dates != nil else { return [] }
+        let target = phrase.isEmpty ? nil : features(phrase)
+        var hits: [Match] = []
+        func consider(_ text: String, savedAt: Date, entries: [Entry], link: Connection?) {
+            guard dates?.contains(savedAt) != false, !text.isEmpty else { return }
+            let rank: (Double, String)?
+            if let target {
+                rank = text.localizedStandardContains(phrase)
+                    ? (1.1, "Exact phrase") : similarity(target, features(text))
+            } else {
+                rank = (1, "Saved in this period")
+            }
             guard let (score, reason) = rank else { return }
-            for entry in entries where score > (hits[entry.id]?.score ?? 0) {
-                hits[entry.id] = Match(entry: entry, reflection: link, reason: reason, score: score)
+            for entry in entries {
+                hits.append(Match(entry: entry, reflection: link, reason: reason, score: score))
             }
         }
-        for entry in book.entries where entry.idea == nil { consider(entry.text, entries: [entry], link: nil) }
-        for link in book.links {
-            guard book.entry(link.first)?.idea == nil, book.entry(link.second)?.idea == nil else { continue }
-            consider(link.reflection, entries: [link.first, link.second].compactMap { book.entry($0) }, link: link)
+        let originals = book.entries.filter { $0.idea == nil }
+        let byID = Dictionary(originals.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for entry in originals {
+            consider(entry.text, savedAt: entry.capturedAt, entries: [entry], link: nil)
         }
-        return hits.values.sorted {
+        for link in book.links {
+            guard let first = byID[link.first], let second = byID[link.second] else { continue }
+            consider(link.reflection, savedAt: link.createdAt,
+                     entries: includeBothEnds ? [first, second] : [first], link: link)
+        }
+        return hits.sorted {
             if $0.score != $1.score { return $0.score > $1.score }
-            if $0.entry.capturedAt != $1.entry.capturedAt { return $0.entry.capturedAt > $1.entry.capturedAt }
-            return $0.id.uuidString < $1.id.uuidString
+            if includeBothEnds && ($0.reflection == nil) != ($1.reflection == nil) {
+                return $0.reflection == nil
+            }
+            if $0.savedAt != $1.savedAt { return $0.savedAt > $1.savedAt }
+            if $0.id != $1.id { return $0.id.uuidString < $1.id.uuidString }
+            return ($0.reflection?.id.uuidString ?? "") < ($1.reflection?.id.uuidString ?? "")
         }
     }
 }

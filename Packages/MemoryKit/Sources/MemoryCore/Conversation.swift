@@ -5,6 +5,7 @@ public struct Conversation: Sendable {
     public struct Turn: Identifiable, Sendable {
         public let id = UUID()
         public let question: String
+        public let period: String?
         public let answer: String
         public let sources: [MeaningEngine.Match]
     }
@@ -12,10 +13,13 @@ public struct Conversation: Sendable {
     public private(set) var turns: [Turn] = []
     private var matches: [MeaningEngine.Match] = []
     private var offset = 0
+    private var period: String?
+    private var topic = ""
 
     public init() {}
 
-    public mutating func ask(_ input: String, in book: Notebook, engine: MeaningEngine) {
+    public mutating func ask(_ input: String, in book: Notebook, engine: MeaningEngine,
+                             now: Date = Date(), calendar: Calendar = .current) {
         let question = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty else { return }
         let words = question.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
@@ -27,11 +31,26 @@ public struct Conversation: Sendable {
                               "why was that", "earliest", "latest"].contains(normalized)
         if !follow {
             offset = 0
-            var seen = Set<UUID>()
-            matches = engine.search(question, in: book).filter { hit in
-                guard let link = hit.reflection else { return true }
-                return seen.insert(link.id).inserted
+            let query = RecallQuery(question, now: now, calendar: calendar)
+            if query.invalidPeriod {
+                matches = []
+                topic = ""
+                period = nil
+                turns.append(Turn(question: question, period: nil,
+                                  answer: "Try one time period, such as last month or March 2024.", sources: []))
+                return
             }
+            period = query.label
+            if query.dates == nil {
+                topic = query.topic
+            } else if !["", "what about", "how about", "and"].contains(query.topic) {
+                // Keep short subjects like “AI” searchable. Only known date-only requests
+                // can list every passage in a period.
+                let dateOnly = ["what did i save", "what did i write", "what did i record",
+                                "what was saved", "what did i capture", "show my memories", "show memories"]
+                topic = dateOnly.contains(query.topic) ? "" : query.topic
+            }
+            matches = engine.matches(topic, in: book, dates: query.dates)
         }
         let available = matches.filter { hit in
             book.entry(hit.id) == hit.entry && (hit.reflection.map { book.links.contains($0) } ?? true)
@@ -40,16 +59,20 @@ public struct Conversation: Sendable {
         let answer: String
         if available.isEmpty {
             sources = []
-            answer = "I couldn’t find supporting passages. Try a name or a phrase from a memory."
+            answer = period == nil
+                ? "I couldn’t find supporting passages. Try a name or a phrase from a memory."
+                : "No matching passages were saved in this period. Try a different date or topic."
         } else if when || normalized == "which came first" {
-            let dated = available.sorted {
-                ($0.reflection?.createdAt ?? $0.entry.capturedAt) < ($1.reflection?.createdAt ?? $1.entry.capturedAt)
-            }
+            let dated = available.sorted { $0.savedAt < $1.savedAt }
             let last = words.contains("latest")
             let hit = dated[last ? dated.count - 1 : 0]
-            let date = hit.reflection?.createdAt ?? hit.entry.capturedAt
+            let formatter = DateFormatter()
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.dateStyle = .long
+            let date = formatter.string(from: hit.savedAt)
             let label = last ? "latest" : "earliest"
-            answer = "The \(label) match was saved on \(date.formatted(date: .long, time: .omitted)) [1]. The event itself may have happened earlier."
+            answer = "The \(label) match was saved on \(date) [1]. The event itself may have happened earlier."
             sources = [hit]
         } else if why {
             let reasons = available.filter {
@@ -74,6 +97,6 @@ public struct Conversation: Sendable {
                 answer = "There are no more matches for this question."
             }
         }
-        turns.append(Turn(question: question, answer: answer, sources: sources))
+        turns.append(Turn(question: question, period: period, answer: answer, sources: sources))
     }
 }
