@@ -204,6 +204,34 @@ final class MemoryFlowTests: XCTestCase {
         checkText("original-text", "I no longer prefer")
         app.terminate()
         app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
+        // The reflection deliberately uses different words from the decision.
+        app.launchEnvironment["MEMORY_IMPORT_JSON"] = """
+        {"formatVersion":1,"entries":[
+          {"id":"00000000-0000-0000-0000-000000000022","text":"I decided to move because I could walk to work.","capturedAt":1700000000},
+          {"id":"00000000-0000-0000-0000-000000000021","text":"First week in the new flat.","capturedAt":1703800000}
+        ],"connections":[
+          {"id":"00000000-0000-0000-0000-000000000023","first":"00000000-0000-0000-0000-000000000021",
+           "second":"00000000-0000-0000-0000-000000000022","reflection":"Looking back, I wanted to be near friends.","createdAt":1710000000}
+        ]}
+        """
+        launch()
+        press(item("import-memories"))
+        press(item("confirm-import"))
+        require(item("memory-row"), "decision examples")
+        press(item("explore-library"))
+        press(item("show-ask"))
+        press(item("ask-field"))
+        item("ask-field").typeText("Why did I decide to move?")
+        press(item("ask-submit"))
+        checkText("ask-answer", "gives a reason")
+        require(item("decision-note"), "decision note")
+        require(item("decision-later"), "later reflection")
+        record("24-decision")
+        press(item("decision-later"))
+        checkText("original-text", "I decided to move because I could walk to work.")
+        checkText("reflection-text", "Looking back, I wanted to be near friends.")
+        app.terminate()
+        app.launchEnvironment["MEMORY_TEST_RUN"] = UUID().uuidString
         // A separate temporary notebook exercises import without depending on Files recents.
         app.launchEnvironment["MEMORY_IMPORT_JSON"] = """
         {"formatVersion":1,"entries":[

@@ -38,6 +38,12 @@ Add a time period to narrow the answer. Try “What was that business idea I had
 
 Use **today**, **yesterday**, **this** or **last** week, month or year, a number of days, weeks, months or years **ago**, or an English month name with a four-digit year. **Earliest**, **Latest**, **Why?** and **More** stay within the same dates. Ask “What about last month?” to keep the topic and change the dates. A new question without a date searches all time.
 
+### Revisit a decision
+
+Ask “Why did I decide to move?” or ask about moving and choose **Why?**. Memory looks for an explicit first-person choice such as “I decided to move because I could walk to work.” The answer quotes the decision note and separates it from later linked reflections. It can also show a later note about the same subject that starts with “Looking back”, “In hindsight” or “In retrospect”. Open a citation to read its source.
+
+Dates show when each passage was saved. A later interpretation cannot fill in a missing reason in the original. If several decisions match, narrow the question by date or add detail. A date filter applies to both the note and later evidence. The rules recognize a limited set of English phrases and can miss indirect wording. Generated ideas are excluded.
+
 ## Compare your thinking over time
 
 **Explore → Thinking patterns** compares repeated words across distinct notes saved on different days. Exact repeats after case and whitespace normalization count once. A later phrase such as “no longer” can surface a possible counterexample. Open the dated originals to check the context or dismiss a comparison for this session. These prompts make no claim about your personality or what caused a change.
